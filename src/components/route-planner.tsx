@@ -60,20 +60,15 @@ function LocationInput({
       () => {
         const place = autocomplete.getPlace();
         onPlaceSelect(place);
-        const newAddress = place.formatted_address || place.name || '';
-        setInputValue(newAddress);
+        setInputValue(place.formatted_address || place.name || '');
       }
     );
 
+    // When the component unmounts, remove the listener
     return () => {
       google.maps.event.removeListener(placeChangedListener);
     };
   }, [map, onPlaceSelect]);
-  
-
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(event.target.value);
-  };
 
   return (
     <div className="grid gap-2">
@@ -82,7 +77,7 @@ function LocationInput({
         id={label.toLowerCase()}
         ref={inputRef}
         value={inputValue}
-        onChange={handleInputChange}
+        onChange={(e) => setInputValue(e.target.value)}
         placeholder="Enter a location"
       />
     </div>

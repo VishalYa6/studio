@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { Route, LocationInfo } from '@/lib/types';
 import { mockRoutes, mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
@@ -29,11 +29,8 @@ export default function ClientPage() {
   const [isAiRunning, setIsAiRunning] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
-  const [source, setSource] = useState<google.maps.places.PlaceResult | null>(
-    null
-  );
-  const [destination, setDestination] =
-    useState<google.maps.places.PlaceResult | null>(null);
+  const [source, setSource] = useState<google.maps.places.PlaceResult | null>(null);
+  const [destination, setDestination] = useState<google.maps.places.PlaceResult | null>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -64,7 +61,6 @@ export default function ClientPage() {
     setSelectedRoute(null);
     setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
-    // Simulate API call to fetch routes
     setTimeout(() => {
       const sourceLocation = {
         lat: source.geometry?.location?.lat() || 0,
@@ -86,12 +82,10 @@ export default function ClientPage() {
         sourceAddress: currentSourceAddress,
         destinationAddress:
         currentDestinationAddress,
-        // Make the path a direct line for simplicity
         path: [sourceLocation, destinationLocation],
       }));
 
       setRoutes(updatedRoutes);
-      // Automatically select the first route
       if (updatedRoutes.length > 0) {
         handleRouteSelect(updatedRoutes[0]);
       }
@@ -104,7 +98,7 @@ export default function ClientPage() {
 
     setSelectedRoute(route);
     setIsAiRunning(true);
-    setAccidentInfo({ accidentDetected: false, highlightHospitals: false }); // Reset previous info
+    setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
     try {
       const routeDescription = `Route from ${route.sourceAddress} to ${route.destinationAddress}. Duration: ${route.duration}, Distance: ${route.distance}, Current Traffic: ${route.traffic}.`;
@@ -131,10 +125,7 @@ export default function ClientPage() {
     }
   };
 
-  const hospitalsToShow = useMemo(() => {
-    return accidentInfo.highlightHospitals ? mockHospitals : [];
-  }, [accidentInfo.highlightHospitals]);
-
+  const hospitalsToShow = accidentInfo.highlightHospitals ? mockHospitals : [];
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
   if (!isClient) {
