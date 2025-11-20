@@ -53,7 +53,10 @@ function LocationInput({
   const [inputValue, setInputValue] = useState(address);
 
   useEffect(() => {
-    setInputValue(address);
+    if (address !== inputValue) {
+      setInputValue(address);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address]);
 
   useEffect(() => {

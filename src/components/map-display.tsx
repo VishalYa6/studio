@@ -45,7 +45,9 @@ function Directions({ route }: { route: Route }) {
     map.fitBounds(bounds, 100);
 
     return () => {
-      polyline.setMap(null);
+      if (polylineRef.current) {
+        polylineRef.current.setMap(null);
+      }
     };
   }, [map, route]);
 
@@ -115,7 +117,7 @@ export function MapDisplay({ selectedRoute, hospitals }: MapDisplayProps) {
         zoomControl={true}
         gestureHandling="greedy"
       >
-        <Directions route={selectedRoute!} />
+        {selectedRoute && <Directions route={selectedRoute} />}
         <Markers selectedRoute={selectedRoute} hospitals={hospitals} />
       </Map>
     </div>
