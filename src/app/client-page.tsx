@@ -110,7 +110,7 @@ export default function ClientPage() {
     try {
       const routeDescription = `Route from ${route.sourceAddress} to ${route.destinationAddress}. Duration: ${route.duration}, Distance: ${route.distance}, Current Traffic: ${route.traffic}.`;
       const result = await checkRouteForAccident(routeDescription);
-      setAcc-identInfo(result);
+      setAccidentInfo(result);
 
       if (result.accidentDetected) {
         toast({
