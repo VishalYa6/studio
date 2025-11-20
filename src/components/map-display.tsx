@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   Map,
   AdvancedMarker,
@@ -16,18 +16,33 @@ type MapDisplayProps = {
 
 function Directions({ route }: { route: Route }) {
   const map = useMap();
+  const polylineRef = useRef<google.maps.Polyline | null>(null);
 
   useEffect(() => {
-    if (!map || !route) return;
+    if (!map) return;
 
+    // Remove old polyline if it exists
+    if (polylineRef.current) {
+      polylineRef.current.setMap(null);
+    }
+
+    if (!route) return;
+
+    // Create and set new polyline
     const polyline = new google.maps.Polyline({
       path: route.path,
-      strokeColor: '#42A5F5',
-      strokeOpacity: 0.8,
-      strokeWeight: 6,
+      strokeColor: '#007BFF', // A more vibrant blue
+      strokeOpacity: 1.0, // Fully opaque
+      strokeWeight: 6, // Thicker line
     });
 
     polyline.setMap(map);
+    polylineRef.current = polyline;
+    
+    // Fit bounds to the new route
+    const bounds = new window.google.maps.LatLngBounds();
+    route.path.forEach((loc) => bounds.extend(loc));
+    map.fitBounds(bounds, 100);
 
     return () => {
       polyline.setMap(null);
@@ -38,27 +53,23 @@ function Directions({ route }: { route: Route }) {
 }
 
 
-function RouteAndMarkers({ selectedRoute, hospitals }: MapDisplayProps) {
+function Markers({ selectedRoute, hospitals }: MapDisplayProps) {
   const map = useMap();
+  const firstLoad = useRef(true);
 
   useEffect(() => {
-    if (map && selectedRoute) {
-      const bounds = new window.google.maps.LatLngBounds();
-      selectedRoute.path.forEach((loc) => bounds.extend(loc));
-      hospitals.forEach(h => bounds.extend(h.location));
-      map.fitBounds(bounds, 100);
-    } else if (map && !selectedRoute) {
-        // Reset to default view when no route is selected
-        map.setCenter({ lat: 37.7749, lng: -122.4194 });
-        map.setZoom(12);
+    if (map && !selectedRoute && firstLoad.current) {
+        // On initial load without a route, set a global view
+        map.setCenter({ lat: 20, lng: 0 });
+        map.setZoom(2);
+        firstLoad.current = false;
     }
-  }, [map, selectedRoute, hospitals]);
+  }, [map, selectedRoute]);
 
   if (!selectedRoute) return null;
 
   return (
     <>
-      <Directions route={selectedRoute} />
       <AdvancedMarker position={selectedRoute.source}>
         <div className="flex flex-col items-center">
             <MapPin className="h-8 w-8 text-green-600 drop-shadow-lg" fill="currentColor" />
@@ -88,25 +99,24 @@ function RouteAndMarkers({ selectedRoute, hospitals }: MapDisplayProps) {
 
 export function MapDisplay({ selectedRoute, hospitals }: MapDisplayProps) {
   const center = useMemo(() => {
-    if (selectedRoute) {
-      return selectedRoute.source;
-    }
-    return { lat: 37.7749, lng: -122.4194 }; // Default to SF
-  }, [selectedRoute]);
+    // Default to a global view if no route is selected
+    return { lat: 20, lng: 0 };
+  }, []);
   
   return (
     <div className="h-full w-full">
       <Map
-        zoom={12}
+        zoom={2}
         center={center}
-        mapId={process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID'} // Replace with your Map ID
+        mapId={process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID'}
         streetViewControl={false}
         mapTypeControl={false}
         fullscreenControl={false}
         zoomControl={true}
         gestureHandling="greedy"
       >
-        <RouteAndMarkers selectedRoute={selectedRoute} hospitals={hospitals} />
+        <Directions route={selectedRoute!} />
+        <Markers selectedRoute={selectedRoute} hospitals={hospitals} />
       </Map>
     </div>
   );
