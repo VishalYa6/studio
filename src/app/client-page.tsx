@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import type { Route, Hospital } from '@/lib/types';
+import type { Route } from '@/lib/types';
 import { mockRoutes, mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
 import { RoutePlanner } from '@/components/route-planner';
@@ -28,11 +28,11 @@ export default function ClientPage() {
   const [isAiRunning, setIsAiRunning] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
-  const [source, setSource] = useState<google.maps.places.PlaceResult | null>(
-    null
-  );
-  const [destination, setDestination] =
-    useState<google.maps.places.PlaceResult | null>(null);
+  const [source, setSource] = useState<google.maps.places.PlaceResult | null>(null);
+  const [destination, setDestination] = useState<google.maps.places.PlaceResult | null>(null);
+  const [sourceAddress, setSourceAddress] = useState('SF City Hall, San Francisco');
+  const [destinationAddress, setDestinationAddress] = useState("Fisherman's Wharf, San Francisco");
+
 
   useEffect(() => {
     setIsClient(true);
@@ -141,6 +141,10 @@ export default function ClientPage() {
             accidentDetected={accidentInfo.accidentDetected}
             setSource={setSource}
             setDestination={setDestination}
+            sourceAddress={sourceAddress}
+            setSourceAddress={setSourceAddress}
+            destinationAddress={destinationAddress}
+            setDestinationAddress={setDestinationAddress}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">

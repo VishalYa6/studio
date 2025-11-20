@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 
 type RoutePlannerProps = {
@@ -31,19 +31,24 @@ type RoutePlannerProps = {
   accidentDetected: boolean;
   setSource: (place: google.maps.places.PlaceResult | null) => void;
   setDestination: (place: google.maps.places.PlaceResult | null) => void;
+  sourceAddress: string;
+  setSourceAddress: (address: string) => void;
+  destinationAddress: string;
+  setDestinationAddress: (address: string) => void;
 };
 
 function LocationInput({
   label,
   onPlaceSelect,
-  defaultValue,
+  address,
+  setAddress
 }: {
   label: string;
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
-  defaultValue: string;
+  address: string;
+  setAddress: (address: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [inputValue, setInputValue] = useState(defaultValue);
   const map = useMap();
 
   useEffect(() => {
@@ -56,17 +61,17 @@ function LocationInput({
     const placeChangedListener = autocomplete.addListener('place_changed', () => {
       const place = autocomplete.getPlace();
       onPlaceSelect(place);
-      setInputValue(place.formatted_address || place.name || '');
+      setAddress(place.formatted_address || place.name || '');
     });
     
     return () => {
       google.maps.event.removeListener(placeChangedListener);
     }
 
-  }, [map, onPlaceSelect]);
+  }, [map, onPlaceSelect, setAddress]);
   
   const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(event.target.value);
+    setAddress(event.target.value);
     if (!event.target.value) {
       onPlaceSelect(null);
     }
@@ -78,7 +83,7 @@ function LocationInput({
       <Input
         id={label.toLowerCase()}
         ref={inputRef}
-        value={inputValue}
+        value={address}
         onChange={onInputChange}
       />
     </div>
@@ -96,6 +101,10 @@ export function RoutePlanner({
   accidentDetected,
   setSource,
   setDestination,
+  sourceAddress,
+  setSourceAddress,
+  destinationAddress,
+  setDestinationAddress
 }: RoutePlannerProps) {
   return (
     <div className="flex h-full flex-col border-r bg-card">
@@ -106,12 +115,14 @@ export function RoutePlanner({
         <LocationInput
           label="Source"
           onPlaceSelect={setSource}
-          defaultValue="SF City Hall, San Francisco"
+          address={sourceAddress}
+          setAddress={setSourceAddress}
         />
         <LocationInput
           label="Destination"
           onPlaceSelect={setDestination}
-          defaultValue="Fisherman's Wharf, San Francisco"
+          address={destinationAddress}
+          setAddress={setDestinationAddress}
         />
         <Button onClick={onFindRoutes} disabled={isFindingRoutes}>
           {isFindingRoutes && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
