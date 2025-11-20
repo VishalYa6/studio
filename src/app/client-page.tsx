@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Route, LocationInfo } from '@/lib/types';
 import { mockRoutes, mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
@@ -166,8 +166,8 @@ export default function ClientPage() {
             isFindingRoutes={isFindingRoutes}
             isAiRunning={isAiRunning}
             accidentDetected={accidentInfo.accidentDetected}
-            setSource={setSource}
-            setDestination={setDestination}
+            setSource={useCallback(setSource, [])}
+            setDestination={useCallback(setDestination, [])}
             locationInfo={locationInfo}
           />
         </div>

@@ -45,30 +45,39 @@ function LocationInput({
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const map = useMap();
   const [inputValue, setInputValue] = useState('');
+  const map = useMap();
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
   useEffect(() => {
     if (!map || !inputRef.current) return;
 
-    const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
-      fields: ['geometry', 'name', 'formatted_address'],
-    });
-
-    const placeChangedListener = autocomplete.addListener(
-      'place_changed',
-      () => {
-        const place = autocomplete.getPlace();
-        onPlaceSelect(place);
-        setInputValue(place.formatted_address || place.name || '');
+    autocompleteRef.current = new google.maps.places.Autocomplete(
+      inputRef.current,
+      {
+        fields: ['geometry', 'name', 'formatted_address'],
       }
     );
 
-    // When the component unmounts, remove the listener
+    const placeChangedListener = autocompleteRef.current.addListener(
+      'place_changed',
+      () => {
+        const place = autocompleteRef.current?.getPlace();
+        if (place) {
+          onPlaceSelect(place);
+          setInputValue(place.formatted_address || place.name || '');
+        }
+      }
+    );
+
     return () => {
-      google.maps.event.removeListener(placeChangedListener);
+       if (placeChangedListener) {
+         google.maps.event.removeListener(placeChangedListener);
+       }
     };
-  }, [map, onPlaceSelect]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+
 
   return (
     <div className="grid gap-2">
