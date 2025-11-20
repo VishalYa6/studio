@@ -1,6 +1,6 @@
 'use client';
 
-import type { Route } from '@/lib/types';
+import type { Route, LocationInfo } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,9 @@ import {
   LoaderCircle,
   MapPin,
   Search,
+  Wind,
+  Cloud,
+  CircleGauge,
 } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -35,13 +38,14 @@ type RoutePlannerProps = {
   setSourceAddress: (address: string) => void;
   destinationAddress: string;
   setDestinationAddress: (address: string) => void;
+  locationInfo: LocationInfo | null;
 };
 
 function LocationInput({
   label,
   onPlaceSelect,
   address,
-  setAddress
+  setAddress,
 }: {
   label: string;
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
@@ -50,11 +54,10 @@ function LocationInput({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const map = useMap();
+  const [inputValue, setInputValue] = useState(address);
 
   useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.value = address;
-    }
+    setInputValue(address);
   }, [address]);
 
   useEffect(() => {
@@ -69,18 +72,19 @@ function LocationInput({
       onPlaceSelect(place);
       const newAddress = place.formatted_address || place.name || '';
       setAddress(newAddress);
+      setInputValue(newAddress);
     });
-    
+
     return () => {
       google.maps.event.removeListener(placeChangedListener);
-    }
-
+    };
   }, [map, onPlaceSelect, setAddress]);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(event.target.value);
+    // Also update parent state to allow searching for partially typed addresses if needed
     setAddress(event.target.value);
   };
-
 
   return (
     <div className="grid gap-2">
@@ -88,7 +92,7 @@ function LocationInput({
       <Input
         id={label.toLowerCase()}
         ref={inputRef}
-        defaultValue={address}
+        value={inputValue}
         onChange={handleInputChange}
         placeholder="Enter a location"
       />
@@ -110,7 +114,8 @@ export function RoutePlanner({
   sourceAddress,
   setSourceAddress,
   destinationAddress,
-  setDestinationAddress
+  setDestinationAddress,
+  locationInfo,
 }: RoutePlannerProps) {
   return (
     <div className="flex h-full flex-col border-r bg-card">
@@ -131,78 +136,124 @@ export function RoutePlanner({
           setAddress={setDestinationAddress}
         />
         <Button onClick={onFindRoutes} disabled={isFindingRoutes}>
-          {isFindingRoutes && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-          {isFindingRoutes ? 'Finding Routes...' : <> <Search className="mr-2"/> Find Routes</>}
+          {isFindingRoutes && (
+            <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+          )}
+          {isFindingRoutes ? (
+            'Finding Routes...'
+          ) : (
+            <>
+              {' '}
+              <Search className="mr-2" /> Find Routes
+            </>
+          )}
         </Button>
       </CardContent>
       <Separator />
       <ScrollArea className="flex-1">
-        <div className="p-4">
-          <h3 className="mb-4 text-lg font-semibold">Suggested Routes</h3>
-          {isFindingRoutes ? (
-            <div className="space-y-4">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          ) : routes.length > 0 ? (
-            <div className="space-y-3">
-              {routes.map((route) => (
-                <Card
-                  key={route.id}
-                  className={cn(
-                    'cursor-pointer transition-all hover:shadow-md',
-                    selectedRoute?.id === route.id
-                      ? 'border-primary ring-2 ring-primary'
-                      : 'border-border'
-                  )}
-                  onClick={() => onRouteSelect(route)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex justify-between items-start">
-                      <h4 className="font-semibold">{route.name}</h4>
-                      {isAiRunning && selectedRoute?.id === route.id && (
-                        <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
-                      )}
-                      {accidentDetected && selectedRoute?.id === route.id && !isAiRunning && (
-                        <div className="flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-1 text-xs text-destructive">
-                           <Siren className="h-4 w-4" />
-                           <span>Alert</span>
-                        </div>
-                      )}
+        <div className="p-4 space-y-4">
+          <div>
+            <h3 className="mb-4 text-lg font-semibold">
+              Bengaluru Traffic & Weather
+            </h3>
+            {locationInfo ? (
+              <Card>
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-sm">
+                    <Wind className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-semibold">AQI:</span>
+                    <span>{locationInfo.aqi}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Cloud className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-semibold">Weather:</span>
+                    <span>{locationInfo.weather}</span>
+                  </div>
+                  <div className="flex items-start gap-2 text-sm">
+                    <CircleGauge className="h-4 w-4 text-muted-foreground mt-0.5" />
+                    <div className='flex-1'>
+                     <span className="font-semibold">Traffic:</span>
+                     <p className='text-muted-foreground leading-snug'>{locationInfo.traffic}</p>
                     </div>
-                    <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4" />
-                        <span>{route.duration}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Milestone className="h-4 w-4" />
-                        <span>{route.distance}</span>
-                      </div>
-                      <div className="flex items-center gap-2 capitalize">
-                        <TrafficCone
-                          className={cn(
-                            'h-4 w-4',
-                            route.traffic === 'heavy' && 'text-destructive',
-                            route.traffic === 'moderate' && 'text-yellow-500'
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <Skeleton className="h-28 w-full" />
+            )}
+          </div>
+
+          <Separator />
+          
+          <div>
+            <h3 className="mb-4 text-lg font-semibold">Suggested Routes</h3>
+            {isFindingRoutes ? (
+              <div className="space-y-4">
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            ) : routes.length > 0 ? (
+              <div className="space-y-3">
+                {routes.map(route => (
+                  <Card
+                    key={route.id}
+                    className={cn(
+                      'cursor-pointer transition-all hover:shadow-md',
+                      selectedRoute?.id === route.id
+                        ? 'border-primary ring-2 ring-primary'
+                        : 'border-border'
+                    )}
+                    onClick={() => onRouteSelect(route)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start">
+                        <h4 className="font-semibold">{route.name}</h4>
+                        {isAiRunning && selectedRoute?.id === route.id && (
+                          <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
+                        )}
+                        {accidentDetected &&
+                          selectedRoute?.id === route.id &&
+                          !isAiRunning && (
+                            <div className="flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-1 text-xs text-destructive">
+                              <Siren className="h-4 w-4" />
+                              <span>Alert</span>
+                            </div>
                           )}
-                        />
-                        <span>{route.traffic} Traffic</span>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted bg-muted/50 p-8 text-center">
-              <MapPin className="h-12 w-12 text-muted-foreground" />
-              <p className="mt-4 text-sm text-muted-foreground">
-                Your routes will appear here.
-              </p>
-            </div>
-          )}
+                      <div className="mt-2 space-y-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          <span>{route.duration}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Milestone className="h-4 w-4" />
+                          <span>{route.distance}</span>
+                        </div>
+                        <div className="flex items-center gap-2 capitalize">
+                          <TrafficCone
+                            className={cn(
+                              'h-4 w-4',
+                              route.traffic === 'heavy' && 'text-destructive',
+                              route.traffic === 'moderate' && 'text-yellow-500'
+                            )}
+                          />
+                          <span>{route.traffic} Traffic</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted bg-muted/50 p-8 text-center">
+                <MapPin className="h-12 w-12 text-muted-foreground" />
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Your routes will appear here.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </ScrollArea>
     </div>

@@ -20,3 +20,9 @@ export type Hospital = {
   name: string;
   location: Location;
 };
+
+export type LocationInfo = {
+  aqi: number;
+  weather: string;
+  traffic: string;
+};
