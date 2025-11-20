@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'RouteWise',
+  title: 'Eco Predict AI',
   description: 'Intelligent route planning with live traffic and safety alerts.',
 };
 

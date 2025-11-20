@@ -6,7 +6,7 @@ export function Header() {
       <div className="flex items-center gap-3">
         <Map className="h-7 w-7 text-primary" />
         <h1 className="text-xl md:text-2xl font-bold tracking-tight text-foreground font-headline">
-          RouteWise
+          Eco Predict AI
         </h1>
       </div>
     </header>
