@@ -10,6 +10,7 @@ import { APIProvider } from '@vis.gl/react-google-maps';
 import { checkRouteForAccident } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
 
 type AccidentInfo = {
   accidentDetected: boolean;

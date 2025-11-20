@@ -1,19 +1,74 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Map,
   AdvancedMarker,
-  Polyline,
   useMap,
 } from '@vis.gl/react-google-maps';
-import type { Route, Hospital, Location } from '@/lib/types';
+import type { Route, Hospital } from '@/lib/types';
 import { MapPin, Hospital as HospitalIcon } from 'lucide-react';
 
 type MapDisplayProps = {
   selectedRoute: Route | null;
   hospitals: Hospital[];
 };
+
+// Custom component to draw the route polyline
+function Directions({ route }: { route: Route }) {
+  const map = useMap();
+  const [directionsRenderer, setDirectionsRenderer] =
+    useState<google.maps.DirectionsRenderer | null>(null);
+
+  useEffect(() => {
+    if (!map) return;
+    // Create a new DirectionsRenderer instance
+    if (!directionsRenderer) {
+      const renderer = new google.maps.DirectionsRenderer({
+        suppressMarkers: true,
+        polylineOptions: {
+          strokeColor: '#42A5F5',
+          strokeOpacity: 0.8,
+          strokeWeight: 6,
+        },
+      });
+      renderer.setMap(map);
+      setDirectionsRenderer(renderer);
+    }
+    return () => {
+      // Clean up the renderer when the component unmounts
+      if (directionsRenderer) {
+        directionsRenderer.setMap(null);
+      }
+    };
+  }, [map, directionsRenderer]);
+
+  useEffect(() => {
+    if (!directionsRenderer || !route) return;
+    
+    const directionsService = new google.maps.DirectionsService();
+
+    directionsService.route(
+      {
+        origin: route.source,
+        destination: route.destination,
+        // The path is used as waypoints to reconstruct the polyline.
+        // Google Maps Directions API has a limit on waypoints, so for very complex routes this might need optimization.
+        waypoints: route.path.slice(1, -1).map(p => ({ location: p, stopover: false })),
+        travelMode: google.maps.TravelMode.DRIVING,
+      },
+      (result, status) => {
+        if (status === google.maps.DirectionsStatus.OK) {
+          directionsRenderer.setDirections(result);
+        }
+      }
+    );
+
+  }, [directionsRenderer, route]);
+  
+  return null;
+}
+
 
 function RouteAndMarkers({ selectedRoute, hospitals }: MapDisplayProps) {
   const map = useMap();
@@ -24,6 +79,10 @@ function RouteAndMarkers({ selectedRoute, hospitals }: MapDisplayProps) {
       selectedRoute.path.forEach((loc) => bounds.extend(loc));
       hospitals.forEach(h => bounds.extend(h.location));
       map.fitBounds(bounds, 100);
+    } else if (map && !selectedRoute) {
+        // Reset to default view when no route is selected
+        map.setCenter({ lat: 37.7749, lng: -122.4194 });
+        map.setZoom(12);
     }
   }, [map, selectedRoute, hospitals]);
 
@@ -31,12 +90,7 @@ function RouteAndMarkers({ selectedRoute, hospitals }: MapDisplayProps) {
 
   return (
     <>
-      <Polyline
-        path={selectedRoute.path}
-        strokeColor="#42A5F5"
-        strokeOpacity={0.8}
-        strokeWeight={6}
-      />
+      <Directions route={selectedRoute} />
       <AdvancedMarker position={selectedRoute.source}>
         <div className="flex flex-col items-center">
             <MapPin className="h-8 w-8 text-green-600 drop-shadow-lg" fill="currentColor" />
