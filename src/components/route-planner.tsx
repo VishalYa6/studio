@@ -50,11 +50,11 @@ function LocationInput({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const map = useMap();
-  const [inputValue, setInputValue] = useState(address);
 
-  // When the parent `address` prop changes, update our local `inputValue`.
   useEffect(() => {
-    setInputValue(address);
+    if (inputRef.current) {
+      inputRef.current.value = address;
+    }
   }, [address]);
 
   useEffect(() => {
@@ -68,8 +68,7 @@ function LocationInput({
       const place = autocomplete.getPlace();
       onPlaceSelect(place);
       const newAddress = place.formatted_address || place.name || '';
-      setInputValue(newAddress); // Update local state
-      setAddress(newAddress); // Update parent state
+      setAddress(newAddress);
     });
     
     return () => {
@@ -77,12 +76,9 @@ function LocationInput({
     }
 
   }, [map, onPlaceSelect, setAddress]);
-  
-  // Handles user typing in the input field.
+
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value;
-    setInputValue(value); // Update local state for immediate feedback
-    setAddress(value);   // Update parent state
+    setAddress(event.target.value);
   };
 
 
@@ -92,7 +88,7 @@ function LocationInput({
       <Input
         id={label.toLowerCase()}
         ref={inputRef}
-        value={inputValue}
+        defaultValue={address}
         onChange={handleInputChange}
         placeholder="Enter a location"
       />
