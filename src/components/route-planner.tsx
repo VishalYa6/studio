@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 
 type RoutePlannerProps = {
@@ -50,6 +50,11 @@ function LocationInput({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const map = useMap();
+  const [inputValue, setInputValue] = useState(address);
+
+  useEffect(() => {
+    setInputValue(address);
+  }, [address]);
 
   useEffect(() => {
     if (!map || !inputRef.current) return;
@@ -61,7 +66,9 @@ function LocationInput({
     const placeChangedListener = autocomplete.addListener('place_changed', () => {
       const place = autocomplete.getPlace();
       onPlaceSelect(place);
-      setAddress(place.formatted_address || place.name || '');
+      const newAddress = place.formatted_address || place.name || '';
+      setAddress(newAddress);
+      setInputValue(newAddress);
     });
     
     return () => {
@@ -71,8 +78,10 @@ function LocationInput({
   }, [map, onPlaceSelect, setAddress]);
   
   const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setAddress(event.target.value);
-    if (!event.target.value) {
+    const value = event.target.value;
+    setInputValue(value);
+    setAddress(value);
+    if (!value) {
       onPlaceSelect(null);
     }
   };
@@ -83,7 +92,7 @@ function LocationInput({
       <Input
         id={label.toLowerCase()}
         ref={inputRef}
-        value={address}
+        value={inputValue}
         onChange={onInputChange}
       />
     </div>
