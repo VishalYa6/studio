@@ -47,6 +47,10 @@ function LocationInput({
   const map = useMap();
 
   useEffect(() => {
+    setInputValue(defaultValue);
+  }, [defaultValue]);
+
+  useEffect(() => {
     if (!map || !inputRef.current) return;
 
     const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
@@ -68,6 +72,7 @@ function LocationInput({
   };
 
   const onInputFocus = () => {
+    // Clear the input only if it's the default value
     if (inputValue === defaultValue) {
       setInputValue('');
     }
