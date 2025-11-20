@@ -34,27 +34,20 @@ type RoutePlannerProps = {
   accidentDetected: boolean;
   setSource: (place: google.maps.places.PlaceResult | null) => void;
   setDestination: (place: google.maps.places.PlaceResult | null) => void;
-  initialSourceAddress: string;
-  initialDestinationAddress: string;
-  setSourceAddress: (address: string) => void;
-  setDestinationAddress: (address: string) => void;
   locationInfo: LocationInfo | null;
 };
 
 function LocationInput({
   label,
-  initialAddress,
   onPlaceSelect,
-  setAddress,
 }: {
   label: string;
-  initialAddress: string;
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
-  setAddress: (address: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const map = useMap();
-  const [inputValue, setInputValue] = useState(initialAddress);
+  const [inputValue, setInputValue] = useState('');
+  const [address, setAddress] = useState('');
 
   useEffect(() => {
     if (!map || !inputRef.current) return;
@@ -77,7 +70,8 @@ function LocationInput({
     return () => {
       google.maps.event.removeListener(placeChangedListener);
     };
-  }, [map, onPlaceSelect, setAddress]);
+  }, [map, onPlaceSelect]);
+  
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(event.target.value);
@@ -108,10 +102,6 @@ export function RoutePlanner({
   accidentDetected,
   setSource,
   setDestination,
-  initialSourceAddress,
-  initialDestinationAddress,
-  setSourceAddress,
-  setDestinationAddress,
   locationInfo,
 }: RoutePlannerProps) {
   return (
@@ -122,15 +112,11 @@ export function RoutePlanner({
       <CardContent className="flex flex-col gap-4">
         <LocationInput
           label="Source"
-          initialAddress={initialSourceAddress}
           onPlaceSelect={setSource}
-          setAddress={setSourceAddress}
         />
         <LocationInput
           label="Destination"
-          initialAddress={initialDestinationAddress}
           onPlaceSelect={setDestination}
-          setAddress={setDestinationAddress}
         />
         <Button onClick={onFindRoutes} disabled={isFindingRoutes}>
           {isFindingRoutes && (

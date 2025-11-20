@@ -34,12 +34,8 @@ export default function ClientPage() {
   );
   const [destination, setDestination] =
     useState<google.maps.places.PlaceResult | null>(null);
-  const [sourceAddress, setSourceAddress] = useState(
-    'SF City Hall, San Francisco'
-  );
-  const [destinationAddress, setDestinationAddress] = useState(
-    "Fisherman's Wharf, San Francisco"
-  );
+  const [sourceAddress, setSourceAddress] = useState('');
+  const [destinationAddress, setDestinationAddress] = useState('');
 
   useEffect(() => {
     setIsClient(true);
@@ -80,14 +76,19 @@ export default function ClientPage() {
         lat: destination.geometry?.location?.lat() || 0,
         lng: destination.geometry?.location?.lng() || 0,
       };
+      
+      const currentSourceAddress = source.formatted_address || source.name || '';
+      const currentDestinationAddress = destination.formatted_address || destination.name || '';
+
 
       const updatedRoutes = mockRoutes.map(route => ({
         ...route,
         source: sourceLocation,
         destination: destinationLocation,
-        sourceAddress: source.formatted_address || sourceAddress,
+        sourceAddress: currentSourceAddress,
         destinationAddress:
-          destination.formatted_address || destinationAddress,
+        currentDestinationAddress,
+        // Make the path a direct line for simplicity
         path: [sourceLocation, destinationLocation],
       }));
 
@@ -178,15 +179,14 @@ export default function ClientPage() {
             accidentDetected={accidentInfo.accidentDetected}
             setSource={setSource}
             setDestination={setDestination}
-            initialSourceAddress={sourceAddress}
-            initialDestinationAddress={destinationAddress}
+            locationInfo={locationInfo}
             setSourceAddress={setSourceAddress}
             setDestinationAddress={setDestinationAddress}
-            locationInfo={locationInfo}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">
           <MapDisplay
+            routes={routes}
             selectedRoute={selectedRoute}
             hospitals={hospitalsToShow}
           />

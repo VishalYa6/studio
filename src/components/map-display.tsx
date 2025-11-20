@@ -10,93 +10,99 @@ import type { Route, Hospital } from '@/lib/types';
 import { MapPin, Hospital as HospitalIcon } from 'lucide-react';
 
 type MapDisplayProps = {
+  routes: Route[];
   selectedRoute: Route | null;
   hospitals: Hospital[];
 };
 
-function Directions({ route }: { route: Route }) {
+function Directions({ routes, selectedRoute }: { routes: Route[], selectedRoute: Route | null }) {
   const map = useMap();
-  const polylineRef = useRef<google.maps.Polyline | null>(null);
+  const polylinesRef = useRef<google.maps.Polyline[]>([]);
 
   useEffect(() => {
-    if (!map || !route) {
-        return;
-    }
+    if (!map) return;
 
-    // Clean up previous polyline
-    if (polylineRef.current) {
-        polylineRef.current.setMap(null);
-    }
+    // Clear existing polylines
+    polylinesRef.current.forEach(polyline => polyline.setMap(null));
+    polylinesRef.current = [];
 
-    const newPolyline = new google.maps.Polyline({
-      path: route.path,
-      strokeColor: '#007BFF',
-      strokeOpacity: 1.0,
-      strokeWeight: 6,
+    if (!routes || routes.length === 0) return;
+
+    const bounds = new google.maps.LatLngBounds();
+
+    routes.forEach(route => {
+      const isSelected = route.id === selectedRoute?.id;
+      const polyline = new google.maps.Polyline({
+        path: route.path,
+        strokeColor: isSelected ? '#007BFF' : '#9DBFF9',
+        strokeOpacity: isSelected ? 1.0 : 0.7,
+        strokeWeight: isSelected ? 8 : 6,
+        zIndex: isSelected ? 2 : 1,
+      });
+
+      polyline.setMap(map);
+      polylinesRef.current.push(polyline);
+      route.path.forEach(latLng => bounds.extend(latLng));
     });
-    
-    newPolyline.setMap(map);
-    polylineRef.current = newPolyline;
 
-    const bounds = new window.google.maps.LatLngBounds();
-    route.path.forEach(latLng => bounds.extend(latLng));
-    map.fitBounds(bounds, 100);
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, 100);
+    }
 
-    // Cleanup function to remove the polyline when the component unmounts or route changes
+    // Cleanup function
     return () => {
-      newPolyline.setMap(null);
+      polylinesRef.current.forEach(polyline => polyline.setMap(null));
     };
-  }, [map, route]);
+
+  }, [map, routes, selectedRoute]);
 
   return null;
 }
 
+function Markers({ route, hospitals }: { route: Route | null, hospitals: Hospital[] }) {
+    if (!route) return null;
+  
+    return (
+      <>
+        <AdvancedMarker position={route.source}>
+          <div className="flex flex-col items-center">
+              <MapPin className="h-8 w-8 text-green-600 drop-shadow-lg" fill="currentColor" />
+              <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">Source</span>
+          </div>
+        </AdvancedMarker>
+        <AdvancedMarker position={route.destination}>
+          <div className="flex flex-col items-center">
+              <MapPin className="h-8 w-8 text-red-600 drop-shadow-lg" fill="currentColor" />
+               <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">Destination</span>
+          </div>
+        </AdvancedMarker>
+        {hospitals.map((hospital) => (
+          <AdvancedMarker key={hospital.name} position={hospital.location}>
+            <div className="flex flex-col items-center">
+              <div className="rounded-full bg-accent p-2 shadow-lg">
+                  <HospitalIcon className="h-5 w-5 text-accent-foreground" />
+              </div>
+              <span className="mt-1 max-w-24 text-center rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">{hospital.name}</span>
+            </div>
+          </AdvancedMarker>
+        ))}
+      </>
+    );
+  }
 
-function Markers({ selectedRoute, hospitals }: MapDisplayProps) {
+
+export function MapDisplay({ routes, selectedRoute, hospitals }: MapDisplayProps) {
   const map = useMap();
   const firstLoad = useRef(true);
 
   useEffect(() => {
-    if (map && !selectedRoute && firstLoad.current) {
+    if (map && firstLoad.current && routes.length === 0) {
         // On initial load without a route, set a global view
         map.setCenter({ lat: 20, lng: 0 });
         map.setZoom(2);
         firstLoad.current = false;
     }
-  }, [map, selectedRoute]);
-
-  if (!selectedRoute) return null;
-
-  return (
-    <>
-      <AdvancedMarker position={selectedRoute.source}>
-        <div className="flex flex-col items-center">
-            <MapPin className="h-8 w-8 text-green-600 drop-shadow-lg" fill="currentColor" />
-            <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">Source</span>
-        </div>
-      </AdvancedMarker>
-      <AdvancedMarker position={selectedRoute.destination}>
-        <div className="flex flex-col items-center">
-            <MapPin className="h-8 w-8 text-red-600 drop-shadow-lg" fill="currentColor" />
-             <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">Destination</span>
-        </div>
-      </AdvancedMarker>
-      {hospitals.map((hospital) => (
-        <AdvancedMarker key={hospital.name} position={hospital.location}>
-          <div className="flex flex-col items-center">
-            <div className="rounded-full bg-accent p-2 shadow-lg">
-                <HospitalIcon className="h-5 w-5 text-accent-foreground" />
-            </div>
-            <span className="mt-1 max-w-24 text-center rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">{hospital.name}</span>
-          </div>
-        </AdvancedMarker>
-      ))}
-    </>
-  );
-}
-
-
-export function MapDisplay({ selectedRoute, hospitals }: MapDisplayProps) {
+  }, [map, routes]);
   
   return (
     <div className="h-full w-full">
@@ -110,8 +116,8 @@ export function MapDisplay({ selectedRoute, hospitals }: MapDisplayProps) {
         zoomControl={true}
         gestureHandling="greedy"
       >
-        {selectedRoute && <Directions route={selectedRoute} />}
-        <Markers selectedRoute={selectedRoute} hospitals={hospitals} />
+        <Directions routes={routes} selectedRoute={selectedRoute} />
+        <Markers route={selectedRoute || routes[0]} hospitals={hospitals} />
       </Map>
     </div>
   );
