@@ -70,8 +70,9 @@ export default function ClientPage() {
         destination: destinationLocation,
         sourceAddress: source.formatted_address || sourceAddress,
         destinationAddress: destination.formatted_address || destinationAddress,
-        // In a real app, path would be fetched from a directions service
-        path: [sourceLocation, ...route.path.slice(1, -1), destinationLocation]
+        // In a real app, path would be fetched from a directions service.
+        // For now, draw a straight line.
+        path: [sourceLocation, destinationLocation]
       }));
 
       setRoutes(updatedRoutes);

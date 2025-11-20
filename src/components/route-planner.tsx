@@ -52,11 +52,9 @@ function LocationInput({
   const map = useMap();
   const [inputValue, setInputValue] = useState(address);
 
+  // Syncs the local input value with the parent state when it changes.
   useEffect(() => {
-    if (address !== inputValue) {
-      setInputValue(address);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    setInputValue(address);
   }, [address]);
 
   useEffect(() => {
@@ -70,8 +68,7 @@ function LocationInput({
       const place = autocomplete.getPlace();
       onPlaceSelect(place);
       const newAddress = place.formatted_address || place.name || '';
-      setAddress(newAddress);
-      setInputValue(newAddress);
+      setAddress(newAddress); // Update parent state
     });
     
     return () => {
@@ -80,14 +77,13 @@ function LocationInput({
 
   }, [map, onPlaceSelect, setAddress]);
   
-  const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  // Handles user typing in the input field.
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
-    setInputValue(value);
-    setAddress(value);
-    if (!value) {
-      onPlaceSelect(null);
-    }
+    setInputValue(value); // Update local state for immediate feedback
+    setAddress(value);   // Update parent state
   };
+
 
   return (
     <div className="grid gap-2">
@@ -96,7 +92,8 @@ function LocationInput({
         id={label.toLowerCase()}
         ref={inputRef}
         value={inputValue}
-        onChange={onInputChange}
+        onChange={handleInputChange}
+        placeholder="Enter a location"
       />
     </div>
   );
