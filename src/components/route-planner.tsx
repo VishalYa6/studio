@@ -59,6 +59,25 @@ function LocationInput({
       setInputValue(place.formatted_address || place.name || '');
     });
   }, [map, onPlaceSelect]);
+  
+  const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(event.target.value);
+    if (!event.target.value) {
+      onPlaceSelect(null);
+    }
+  };
+
+  const onInputFocus = () => {
+    if (inputValue === defaultValue) {
+      setInputValue('');
+    }
+  };
+  
+  const onInputBlur = () => {
+    if (!inputValue) {
+      setInputValue(defaultValue);
+    }
+  };
 
   return (
     <div className="grid gap-2">
@@ -67,8 +86,9 @@ function LocationInput({
         id={label.toLowerCase()}
         ref={inputRef}
         value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onFocus={() => { if(inputValue === defaultValue) setInputValue('') }}
+        onChange={onInputChange}
+        onFocus={onInputFocus}
+        onBlur={onInputBlur}
       />
     </div>
   );
