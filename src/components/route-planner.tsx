@@ -34,31 +34,27 @@ type RoutePlannerProps = {
   accidentDetected: boolean;
   setSource: (place: google.maps.places.PlaceResult | null) => void;
   setDestination: (place: google.maps.places.PlaceResult | null) => void;
-  sourceAddress: string;
+  initialSourceAddress: string;
+  initialDestinationAddress: string;
   setSourceAddress: (address: string) => void;
-  destinationAddress: string;
   setDestinationAddress: (address: string) => void;
   locationInfo: LocationInfo | null;
 };
 
 function LocationInput({
   label,
+  initialAddress,
   onPlaceSelect,
-  address,
   setAddress,
 }: {
   label: string;
+  initialAddress: string;
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
-  address: string;
   setAddress: (address: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const map = useMap();
-  const [inputValue, setInputValue] = useState(address);
-
-  useEffect(() => {
-    setInputValue(address);
-  }, [address]);
+  const [inputValue, setInputValue] = useState(initialAddress);
 
   useEffect(() => {
     if (!map || !inputRef.current) return;
@@ -67,13 +63,16 @@ function LocationInput({
       fields: ['geometry', 'name', 'formatted_address'],
     });
 
-    const placeChangedListener = autocomplete.addListener('place_changed', () => {
-      const place = autocomplete.getPlace();
-      onPlaceSelect(place);
-      const newAddress = place.formatted_address || place.name || '';
-      setAddress(newAddress);
-      setInputValue(newAddress);
-    });
+    const placeChangedListener = autocomplete.addListener(
+      'place_changed',
+      () => {
+        const place = autocomplete.getPlace();
+        onPlaceSelect(place);
+        const newAddress = place.formatted_address || place.name || '';
+        setAddress(newAddress);
+        setInputValue(newAddress);
+      }
+    );
 
     return () => {
       google.maps.event.removeListener(placeChangedListener);
@@ -82,8 +81,6 @@ function LocationInput({
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(event.target.value);
-    // Also update parent state to allow searching for partially typed addresses if needed
-    setAddress(event.target.value);
   };
 
   return (
@@ -111,9 +108,9 @@ export function RoutePlanner({
   accidentDetected,
   setSource,
   setDestination,
-  sourceAddress,
+  initialSourceAddress,
+  initialDestinationAddress,
   setSourceAddress,
-  destinationAddress,
   setDestinationAddress,
   locationInfo,
 }: RoutePlannerProps) {
@@ -125,14 +122,14 @@ export function RoutePlanner({
       <CardContent className="flex flex-col gap-4">
         <LocationInput
           label="Source"
+          initialAddress={initialSourceAddress}
           onPlaceSelect={setSource}
-          address={sourceAddress}
           setAddress={setSourceAddress}
         />
         <LocationInput
           label="Destination"
+          initialAddress={initialDestinationAddress}
           onPlaceSelect={setDestination}
-          address={destinationAddress}
           setAddress={setDestinationAddress}
         />
         <Button onClick={onFindRoutes} disabled={isFindingRoutes}>
