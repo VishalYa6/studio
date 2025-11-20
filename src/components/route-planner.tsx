@@ -52,29 +52,25 @@ function LocationInput({
   useEffect(() => {
     if (!map || !inputRef.current) return;
 
-    autocompleteRef.current = new google.maps.places.Autocomplete(
-      inputRef.current,
-      {
-        fields: ['geometry', 'name', 'formatted_address'],
-      }
-    );
-
-    const placeChangedListener = autocompleteRef.current.addListener(
-      'place_changed',
-      () => {
-        const place = autocompleteRef.current?.getPlace();
-        if (place) {
-          onPlaceSelect(place);
-          setInputValue(place.formatted_address || place.name || '');
-        }
-      }
-    );
-
-    return () => {
-       if (placeChangedListener) {
-         google.maps.event.removeListener(placeChangedListener);
-       }
-    };
+    if (!autocompleteRef.current) {
+        autocompleteRef.current = new google.maps.places.Autocomplete(
+          inputRef.current,
+          {
+            fields: ['geometry', 'name', 'formatted_address'],
+          }
+        );
+    
+        autocompleteRef.current.addListener(
+          'place_changed',
+          () => {
+            const place = autocompleteRef.current?.getPlace();
+            if (place) {
+              onPlaceSelect(place);
+              setInputValue(place.formatted_address || place.name || '');
+            }
+          }
+        );
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 

@@ -82,7 +82,7 @@ export default function ClientPage() {
         sourceAddress: currentSourceAddress,
         destinationAddress:
         currentDestinationAddress,
-        path: [sourceLocation, destinationLocation],
+        path: [sourceLocation, {lat: (sourceLocation.lat + destinationLocation.lat) / 2 + 0.01, lng: (sourceLocation.lng + destinationLocation.lng) / 2 + 0.01}, destinationLocation],
       }));
 
       setRoutes(updatedRoutes);
