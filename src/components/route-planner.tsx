@@ -28,12 +28,10 @@ type RoutePlannerProps = {
   routes: Route[];
   selectedRoute: Route | null;
   onRouteSelect: (route: Route) => void;
-  onFindRoutes: () => void;
+  onFindRoutes: (source: google.maps.places.PlaceResult | null, destination: google.maps.places.PlaceResult | null) => void;
   isFindingRoutes: boolean;
   isAiRunning: boolean;
   accidentDetected: boolean;
-  setSource: (place: google.maps.places.PlaceResult | null) => void;
-  setDestination: (place: google.maps.places.PlaceResult | null) => void;
   locationInfo: LocationInfo | null;
 };
 
@@ -71,8 +69,7 @@ function LocationInput({
           }
         );
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map]);
+  }, [map, onPlaceSelect]);
 
 
   return (
@@ -98,10 +95,11 @@ export function RoutePlanner({
   isFindingRoutes,
   isAiRunning,
   accidentDetected,
-  setSource,
-  setDestination,
   locationInfo,
 }: RoutePlannerProps) {
+  const [localSource, setLocalSource] = useState<google.maps.places.PlaceResult | null>(null);
+  const [localDestination, setLocalDestination] = useState<google.maps.places.PlaceResult | null>(null);
+
   return (
     <div className="flex h-full flex-col border-r bg-card">
       <CardHeader>
@@ -110,13 +108,13 @@ export function RoutePlanner({
       <CardContent className="flex flex-col gap-4">
         <LocationInput
           label="Source"
-          onPlaceSelect={setSource}
+          onPlaceSelect={setLocalSource}
         />
         <LocationInput
           label="Destination"
-          onPlaceSelect={setDestination}
+          onPlaceSelect={setLocalDestination}
         />
-        <Button onClick={onFindRoutes} disabled={isFindingRoutes}>
+        <Button onClick={() => onFindRoutes(localSource, localDestination)} disabled={isFindingRoutes}>
           {isFindingRoutes && (
             <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
           )}

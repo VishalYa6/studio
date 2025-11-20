@@ -29,8 +29,6 @@ export default function ClientPage() {
   const [isAiRunning, setIsAiRunning] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
-  const [source, setSource] = useState<google.maps.places.PlaceResult | null>(null);
-  const [destination, setDestination] = useState<google.maps.places.PlaceResult | null>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -46,7 +44,10 @@ export default function ClientPage() {
     fetchLocationInfo();
   }, []);
 
-  const handleFindRoutes = () => {
+  const handleFindRoutes = (
+    source: google.maps.places.PlaceResult | null,
+    destination: google.maps.places.PlaceResult | null
+  ) => {
     if (!source || !destination) {
       toast({
         variant: 'destructive',
@@ -82,7 +83,7 @@ export default function ClientPage() {
         sourceAddress: currentSourceAddress,
         destinationAddress:
         currentDestinationAddress,
-        path: [sourceLocation, {lat: (sourceLocation.lat + destinationLocation.lat) / 2 + 0.01, lng: (sourceLocation.lng + destinationLocation.lng) / 2 + 0.01}, destinationLocation],
+        path: [sourceLocation, destinationLocation],
       }));
 
       setRoutes(updatedRoutes);
@@ -166,8 +167,6 @@ export default function ClientPage() {
             isFindingRoutes={isFindingRoutes}
             isAiRunning={isAiRunning}
             accidentDetected={accidentInfo.accidentDetected}
-            setSource={useCallback(setSource, [])}
-            setDestination={useCallback(setDestination, [])}
             locationInfo={locationInfo}
           />
         </div>
