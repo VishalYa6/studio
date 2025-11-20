@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
+import React, { useEffect, useRef, useState } from 'react';
+import { useMap } from '@vis.gl/react-google-maps';
 
 type RoutePlannerProps = {
   routes: Route[];
@@ -27,7 +29,51 @@ type RoutePlannerProps = {
   isFindingRoutes: boolean;
   isAiRunning: boolean;
   accidentDetected: boolean;
+  setSource: (place: google.maps.places.PlaceResult | null) => void;
+  setDestination: (place: google.maps.places.PlaceResult | null) => void;
 };
+
+function LocationInput({
+  label,
+  onPlaceSelect,
+  defaultValue,
+}: {
+  label: string;
+  onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
+  defaultValue: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [inputValue, setInputValue] = useState(defaultValue);
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map || !inputRef.current) return;
+
+    const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
+      fields: ['geometry', 'name', 'formatted_address'],
+    });
+
+    autocomplete.addListener('place_changed', () => {
+      const place = autocomplete.getPlace();
+      onPlaceSelect(place);
+      setInputValue(place.formatted_address || place.name || '');
+    });
+  }, [map, onPlaceSelect]);
+
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={label.toLowerCase()}>{label}</Label>
+      <Input
+        id={label.toLowerCase()}
+        ref={inputRef}
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onFocus={() => { if(inputValue === defaultValue) setInputValue('') }}
+      />
+    </div>
+  );
+}
+
 
 export function RoutePlanner({
   routes,
@@ -37,6 +83,8 @@ export function RoutePlanner({
   isFindingRoutes,
   isAiRunning,
   accidentDetected,
+  setSource,
+  setDestination,
 }: RoutePlannerProps) {
   return (
     <div className="flex h-full flex-col border-r bg-card">
@@ -44,14 +92,16 @@ export function RoutePlanner({
         <CardTitle>Plan Your Route</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="source">Source</Label>
-          <Input id="source" placeholder="Enter starting point" defaultValue="SF City Hall, San Francisco" />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="destination">Destination</Label>
-          <Input id="destination" placeholder="Enter destination" defaultValue="Fisherman's Wharf, San Francisco" />
-        </div>
+        <LocationInput
+          label="Source"
+          onPlaceSelect={setSource}
+          defaultValue="SF City Hall, San Francisco"
+        />
+        <LocationInput
+          label="Destination"
+          onPlaceSelect={setDestination}
+          defaultValue="Fisherman's Wharf, San Francisco"
+        />
         <Button onClick={onFindRoutes} disabled={isFindingRoutes}>
           {isFindingRoutes && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
           {isFindingRoutes ? 'Finding Routes...' : <> <Search className="mr-2"/> Find Routes</>}

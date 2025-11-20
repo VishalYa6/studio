@@ -14,58 +14,26 @@ type MapDisplayProps = {
   hospitals: Hospital[];
 };
 
-// Custom component to draw the route polyline
 function Directions({ route }: { route: Route }) {
   const map = useMap();
-  const [directionsRenderer, setDirectionsRenderer] =
-    useState<google.maps.DirectionsRenderer | null>(null);
 
   useEffect(() => {
-    if (!map) return;
-    // Create a new DirectionsRenderer instance
-    if (!directionsRenderer) {
-      const renderer = new google.maps.DirectionsRenderer({
-        suppressMarkers: true,
-        polylineOptions: {
-          strokeColor: '#42A5F5',
-          strokeOpacity: 0.8,
-          strokeWeight: 6,
-        },
-      });
-      renderer.setMap(map);
-      setDirectionsRenderer(renderer);
-    }
+    if (!map || !route) return;
+
+    const polyline = new google.maps.Polyline({
+      path: route.path,
+      strokeColor: '#42A5F5',
+      strokeOpacity: 0.8,
+      strokeWeight: 6,
+    });
+
+    polyline.setMap(map);
+
     return () => {
-      // Clean up the renderer when the component unmounts
-      if (directionsRenderer) {
-        directionsRenderer.setMap(null);
-      }
+      polyline.setMap(null);
     };
-  }, [map, directionsRenderer]);
+  }, [map, route]);
 
-  useEffect(() => {
-    if (!directionsRenderer || !route) return;
-    
-    const directionsService = new google.maps.DirectionsService();
-
-    directionsService.route(
-      {
-        origin: route.source,
-        destination: route.destination,
-        // The path is used as waypoints to reconstruct the polyline.
-        // Google Maps Directions API has a limit on waypoints, so for very complex routes this might need optimization.
-        waypoints: route.path.slice(1, -1).map(p => ({ location: p, stopover: false })),
-        travelMode: google.maps.TravelMode.DRIVING,
-      },
-      (result, status) => {
-        if (status === google.maps.DirectionsStatus.OK) {
-          directionsRenderer.setDirections(result);
-        }
-      }
-    );
-
-  }, [directionsRenderer, route]);
-  
   return null;
 }
 

@@ -28,6 +28,11 @@ export default function ClientPage() {
   const [isAiRunning, setIsAiRunning] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
+  const [source, setSource] = useState<google.maps.places.PlaceResult | null>(
+    null
+  );
+  const [destination, setDestination] =
+    useState<google.maps.places.PlaceResult | null>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -88,6 +93,14 @@ export default function ClientPage() {
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
+  const memoizedMapDisplay = useMemo(
+    () => (
+      <MapDisplay selectedRoute={selectedRoute} hospitals={hospitalsToShow} />
+    ),
+    [selectedRoute, hospitalsToShow]
+  );
+
+
   if (!isClient) {
      return (
       <div className="flex h-screen w-full flex-col">
@@ -112,8 +125,8 @@ export default function ClientPage() {
       </div>
     );
   }
-
-  return (
+  
+  const PageContent = () => (
     <div className="flex h-screen flex-col bg-background text-foreground">
       <Header />
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 overflow-hidden">
@@ -126,31 +139,37 @@ export default function ClientPage() {
             isFindingRoutes={isFindingRoutes}
             isAiRunning={isAiRunning}
             accidentDetected={accidentInfo.accidentDetected}
+            setSource={setSource}
+            setDestination={setDestination}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">
-          {apiKey && apiKey !== "YOUR_GOOGLE_MAPS_API_KEY_HERE" ? (
-            <APIProvider apiKey={apiKey}>
-              <MapDisplay
-                selectedRoute={selectedRoute}
-                hospitals={hospitalsToShow}
-              />
-            </APIProvider>
-          ) : (
-            <div className="flex h-full items-center justify-center bg-muted/50 p-4">
-              <div className="rounded-lg border bg-card p-6 text-center shadow-lg">
-                <h3 className="text-lg font-semibold text-foreground">Map Unavailable</h3>
-                <p className="mt-1 text-muted-foreground">
-                  Google Maps API Key is not configured correctly.
-                </p>
-                <p className="mt-4 text-sm text-muted-foreground">
-                  Please add your <code className="font-mono rounded bg-muted px-1 py-0.5">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to the <code className="font-mono rounded bg-muted px-1 py-0.5">.env.local</code> file.
-                </p>
-              </div>
-            </div>
-          )}
+          {memoizedMapDisplay}
         </div>
       </main>
     </div>
-  );
+  )
+
+
+  if (apiKey && apiKey !== 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+    return (
+      <APIProvider apiKey={apiKey} libraries={['places']}>
+        <PageContent />
+      </APIProvider>
+    );
+  }
+
+  return (
+     <div className="flex h-full items-center justify-center bg-muted/50 p-4">
+        <div className="rounded-lg border bg-card p-6 text-center shadow-lg">
+          <h3 className="text-lg font-semibold text-foreground">Map Unavailable</h3>
+          <p className="mt-1 text-muted-foreground">
+            Google Maps API Key is not configured correctly.
+          </p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Please add your <code className="font-mono rounded bg-muted px-1 py-0.5">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to the <code className="font-mono rounded bg-muted px-1 py-0.5">.env.local</code> file.
+          </p>
+        </div>
+      </div>
+  )
 }
