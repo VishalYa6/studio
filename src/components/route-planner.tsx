@@ -47,40 +47,28 @@ function LocationInput({
   const map = useMap();
 
   useEffect(() => {
-    setInputValue(defaultValue);
-  }, [defaultValue]);
-
-  useEffect(() => {
     if (!map || !inputRef.current) return;
 
     const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
       fields: ['geometry', 'name', 'formatted_address'],
     });
 
-    autocomplete.addListener('place_changed', () => {
+    const placeChangedListener = autocomplete.addListener('place_changed', () => {
       const place = autocomplete.getPlace();
       onPlaceSelect(place);
       setInputValue(place.formatted_address || place.name || '');
     });
+    
+    return () => {
+      google.maps.event.removeListener(placeChangedListener);
+    }
+
   }, [map, onPlaceSelect]);
   
   const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(event.target.value);
     if (!event.target.value) {
       onPlaceSelect(null);
-    }
-  };
-
-  const onInputFocus = () => {
-    // Clear the input only if it's the default value
-    if (inputValue === defaultValue) {
-      setInputValue('');
-    }
-  };
-  
-  const onInputBlur = () => {
-    if (!inputValue) {
-      setInputValue(defaultValue);
     }
   };
 
@@ -92,8 +80,6 @@ function LocationInput({
         ref={inputRef}
         value={inputValue}
         onChange={onInputChange}
-        onFocus={onInputFocus}
-        onBlur={onInputBlur}
       />
     </div>
   );

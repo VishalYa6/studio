@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   Map,
   AdvancedMarker,
@@ -103,7 +103,7 @@ export function MapDisplay({ selectedRoute, hospitals }: MapDisplayProps) {
         streetViewControl={false}
         mapTypeControl={false}
         fullscreenControl={false}
-        zoomControl={false}
+        zoomControl={true}
         gestureHandling="greedy"
       >
         <RouteAndMarkers selectedRoute={selectedRoute} hospitals={hospitals} />
