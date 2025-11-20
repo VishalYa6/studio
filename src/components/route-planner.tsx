@@ -52,7 +52,7 @@ function LocationInput({
   const map = useMap();
   const [inputValue, setInputValue] = useState(address);
 
-  // Syncs the local input value with the parent state when it changes.
+  // When the parent `address` prop changes, update our local `inputValue`.
   useEffect(() => {
     setInputValue(address);
   }, [address]);
@@ -68,6 +68,7 @@ function LocationInput({
       const place = autocomplete.getPlace();
       onPlaceSelect(place);
       const newAddress = place.formatted_address || place.name || '';
+      setInputValue(newAddress); // Update local state
       setAddress(newAddress); // Update parent state
     });
     
