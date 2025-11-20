@@ -39,6 +39,15 @@ export default function ClientPage() {
   }, []);
 
   const handleFindRoutes = () => {
+    if (!source || !destination) {
+      toast({
+        variant: 'destructive',
+        title: 'Missing information',
+        description: 'Please select a source and destination.',
+      });
+      return;
+    }
+    
     setIsFindingRoutes(true);
     setRoutes([]);
     setSelectedRoute(null);
@@ -46,10 +55,29 @@ export default function ClientPage() {
 
     // Simulate API call to fetch routes
     setTimeout(() => {
-      setRoutes(mockRoutes);
+      const sourceLocation = {
+        lat: source.geometry?.location?.lat() || 0,
+        lng: source.geometry?.location?.lng() || 0,
+      };
+      const destinationLocation = {
+        lat: destination.geometry?.location?.lat() || 0,
+        lng: destination.geometry?.location?.lng() || 0,
+      };
+
+      const updatedRoutes = mockRoutes.map(route => ({
+        ...route,
+        source: sourceLocation,
+        destination: destinationLocation,
+        sourceAddress: source.formatted_address || sourceAddress,
+        destinationAddress: destination.formatted_address || destinationAddress,
+        // In a real app, path would be fetched from a directions service
+        path: [sourceLocation, ...route.path.slice(1, -1), destinationLocation]
+      }));
+
+      setRoutes(updatedRoutes);
       // Automatically select the first route
-      if (mockRoutes.length > 0) {
-        handleRouteSelect(mockRoutes[0]);
+      if (updatedRoutes.length > 0) {
+        handleRouteSelect(updatedRoutes[0]);
       }
       setIsFindingRoutes(false);
     }, 1500);
