@@ -34,8 +34,6 @@ export default function ClientPage() {
   );
   const [destination, setDestination] =
     useState<google.maps.places.PlaceResult | null>(null);
-  const [sourceAddress, setSourceAddress] = useState('');
-  const [destinationAddress, setDestinationAddress] = useState('');
 
   useEffect(() => {
     setIsClient(true);
@@ -180,8 +178,6 @@ export default function ClientPage() {
             setSource={setSource}
             setDestination={setDestination}
             locationInfo={locationInfo}
-            setSourceAddress={setSourceAddress}
-            setDestinationAddress={setDestinationAddress}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">

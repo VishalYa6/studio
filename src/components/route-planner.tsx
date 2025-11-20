@@ -47,7 +47,6 @@ function LocationInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const map = useMap();
   const [inputValue, setInputValue] = useState('');
-  const [address, setAddress] = useState('');
 
   useEffect(() => {
     if (!map || !inputRef.current) return;
@@ -62,7 +61,6 @@ function LocationInput({
         const place = autocomplete.getPlace();
         onPlaceSelect(place);
         const newAddress = place.formatted_address || place.name || '';
-        setAddress(newAddress);
         setInputValue(newAddress);
       }
     );
