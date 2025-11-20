@@ -19,35 +19,32 @@ function Directions({ route }: { route: Route }) {
   const polylineRef = useRef<google.maps.Polyline | null>(null);
 
   useEffect(() => {
-    if (!map) return;
-
-    // Remove old polyline if it exists
-    if (polylineRef.current) {
-      polylineRef.current.setMap(null);
+    if (!map || !route) {
+        return;
     }
 
-    if (!route) return;
+    // Clean up previous polyline
+    if (polylineRef.current) {
+        polylineRef.current.setMap(null);
+    }
 
-    // Create and set new polyline
-    const polyline = new google.maps.Polyline({
+    const newPolyline = new google.maps.Polyline({
       path: route.path,
-      strokeColor: '#007BFF', // A more vibrant blue
-      strokeOpacity: 1.0, // Fully opaque
-      strokeWeight: 6, // Thicker line
+      strokeColor: '#007BFF',
+      strokeOpacity: 1.0,
+      strokeWeight: 6,
     });
-
-    polyline.setMap(map);
-    polylineRef.current = polyline;
     
-    // Fit bounds to the new route
+    newPolyline.setMap(map);
+    polylineRef.current = newPolyline;
+
     const bounds = new window.google.maps.LatLngBounds();
-    route.path.forEach((loc) => bounds.extend(loc));
+    route.path.forEach(latLng => bounds.extend(latLng));
     map.fitBounds(bounds, 100);
 
+    // Cleanup function to remove the polyline when the component unmounts or route changes
     return () => {
-      if (polylineRef.current) {
-        polylineRef.current.setMap(null);
-      }
+      newPolyline.setMap(null);
     };
   }, [map, route]);
 
