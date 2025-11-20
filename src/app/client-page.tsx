@@ -121,13 +121,6 @@ export default function ClientPage() {
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-  const memoizedMapDisplay = useMemo(
-    () => (
-      <MapDisplay selectedRoute={selectedRoute} hospitals={hospitalsToShow} />
-    ),
-    [selectedRoute, hospitalsToShow]
-  );
-
 
   if (!isClient) {
      return (
@@ -176,7 +169,7 @@ export default function ClientPage() {
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">
-          {memoizedMapDisplay}
+          <MapDisplay selectedRoute={selectedRoute} hospitals={hospitalsToShow} />
         </div>
       </main>
     </div>

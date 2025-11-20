@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Map,
   AdvancedMarker,
@@ -97,16 +97,12 @@ function Markers({ selectedRoute, hospitals }: MapDisplayProps) {
 
 
 export function MapDisplay({ selectedRoute, hospitals }: MapDisplayProps) {
-  const center = useMemo(() => {
-    // Default to a global view if no route is selected
-    return { lat: 20, lng: 0 };
-  }, []);
   
   return (
     <div className="h-full w-full">
       <Map
-        zoom={2}
-        center={center}
+        defaultZoom={2}
+        defaultCenter={{ lat: 20, lng: 0 }}
         mapId={process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID'}
         streetViewControl={false}
         mapTypeControl={false}
