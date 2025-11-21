@@ -4,8 +4,6 @@
  * @fileOverview Detects potential accidents along the route and highlights nearby hospitals.
  *
  * - accidentDetectionAndHospitalHighlight - A function that handles accident detection and hospital highlighting.
- * - AccidentDetectionAndHospitalHighlightInput - The input type for the accidentDetectionAndHospitalHighlight function.
- * - AccidentDetectionAndHospitalHighlightOutput - The return type for the accidentDetectionAndHospitalHighlight function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -16,7 +14,7 @@ const AccidentDetectionAndHospitalHighlightInputSchema = z.object({
     .string()
     .describe('A description of the route, including traffic data.'),
 });
-export type AccidentDetectionAndHospitalHighlightInput = z.infer<
+type AccidentDetectionAndHospitalHighlightInput = z.infer<
   typeof AccidentDetectionAndHospitalHighlightInputSchema
 >;
 
@@ -28,7 +26,7 @@ const AccidentDetectionAndHospitalHighlightOutputSchema = z.object({
     .boolean()
     .describe('Whether nearby hospitals should be highlighted.'),
 });
-export type AccidentDetectionAndHospitalHighlightOutput = z.infer<
+type AccidentDetectionAndHospitalHighlightOutput = z.infer<
   typeof AccidentDetectionAndHospitalHighlightOutputSchema
 >;
 

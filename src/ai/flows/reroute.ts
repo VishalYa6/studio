@@ -3,8 +3,6 @@
  * @fileOverview A flow for getting a new route if the user goes off-track.
  *
  * - reroute - A function that fetches a new route.
- * - RerouteInput - The input type for the reroute function.
- * - RerouteOutput - The return type for the reroute function.
  */
 
 import { ai } from '@/ai/genkit';
@@ -21,18 +19,18 @@ const LatLngSchema = z.object({
   lng: z.number(),
 });
 
-export const RerouteInputSchema = z.object({
+const RerouteInputSchema = z.object({
   currentLocation: LatLngSchema,
   destination: LatLngSchema,
 });
-export type RerouteInput = z.infer<typeof RerouteInputSchema>;
+type RerouteInput = z.infer<typeof RerouteInputSchema>;
 
-export const RerouteOutputSchema = z.object({
+const RerouteOutputSchema = z.object({
   polyline: z.array(LatLngSchema),
   distance: z.string(),
   duration: z.string(),
 });
-export type RerouteOutput = z.infer<typeof RerouteOutputSchema>;
+type RerouteOutput = z.infer<typeof RerouteOutputSchema>;
 
 export async function reroute(input: RerouteInput): Promise<RerouteOutput> {
   return rerouteFlow(input);

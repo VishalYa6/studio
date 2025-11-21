@@ -3,8 +3,6 @@
  * @fileOverview A flow for getting a route from the Google Maps Directions API.
  *
  * - getRoute - A function that fetches a route.
- * - GetRouteInput - The input type for the getRoute function.
- * - GetRouteOutput - The return type for the getRoute function.
  */
 
 import { ai } from '@/ai/genkit';
@@ -21,18 +19,18 @@ const LatLngSchema = z.object({
   lng: z.number(),
 });
 
-export const GetRouteInputSchema = z.object({
+const GetRouteInputSchema = z.object({
   source: LatLngSchema,
   destination: LatLngSchema,
 });
-export type GetRouteInput = z.infer<typeof GetRouteInputSchema>;
+type GetRouteInput = z.infer<typeof GetRouteInputSchema>;
 
-export const GetRouteOutputSchema = z.object({
+const GetRouteOutputSchema = z.object({
   polyline: z.array(LatLngSchema),
   distance: z.string(),
   duration: z.string(),
 });
-export type GetRouteOutput = z.infer<typeof GetRouteOutputSchema>;
+type GetRouteOutput = z.infer<typeof GetRouteOutputSchema>;
 
 export async function getRoute(input: GetRouteInput): Promise<GetRouteOutput> {
   return getRouteFlow(input);
