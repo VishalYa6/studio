@@ -39,7 +39,7 @@ export default function ClientPage() {
 
   // Effect to handle geolocation watching
   useEffect(() => {
-    if (isNavigating && selectedRoute) {
+    if (isNavigating) {
       if (watchId.current) {
         navigator.geolocation.clearWatch(watchId.current);
       }
@@ -79,37 +79,16 @@ export default function ClientPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [isNavigating, selectedRoute, toast]);
-
-  // Effect to handle automatic rerouting
-  useEffect(() => {
-    if (isNavigating && userLocation && selectedRoute) {
-      const routePath = selectedRoute.path.map(p => new google.maps.LatLng(p.lat, p.lng));
-      const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
-
-      if (
-        google.maps.geometry &&
-        !google.maps.geometry.poly.isLocationOnEdge(userLatLng, new google.maps.Polyline({ path: routePath }), 1e-3)
-      ) {
-        // A simple distance check might be better than the above
-        const nearestPoint = google.maps.geometry.spherical.computeDistanceBetween(userLatLng, routePath[0]);
-        let isOffRoute = true;
-        // More robust check needed, for now we will just check distance to the start
-        // A better check would iterate through polyline segments
-        
-        // For simplicity, let's just trigger reroute if user is off the polyline path
-        console.log("User is off route, rerouting...");
-        handleReroute(userLocation, selectedRoute.destination);
-      }
-    }
-  }, [userLocation, isNavigating, selectedRoute]);
+  }, [isNavigating, toast]);
 
 
-  const handleReroute = async (currentLocation: Location, destination: Location) => {
+  const handleReroute = useCallback(async (currentLocation: Location, destination: Location) => {
+    if (!selectedRoute) return;
+
     try {
       const newRouteData = await reroute({currentLocation, destination});
       const newRoute: Route = {
-        ...selectedRoute!, // copy over old data like id, name etc.
+        ...selectedRoute, // copy over old data like id, name etc.
         path: newRouteData.polyline,
         distance: newRouteData.distance,
         duration: newRouteData.duration,
@@ -133,8 +112,30 @@ export default function ClientPage() {
         description: 'Could not calculate a new route.',
       });
     }
-  }
+  }, [selectedRoute, toast]);
 
+  // Effect to handle automatic rerouting
+  useEffect(() => {
+    if (isNavigating && userLocation && selectedRoute) {
+      const routePath = selectedRoute.path.map(p => new google.maps.LatLng(p.lat, p.lng));
+      const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
+
+      if (
+        google.maps.geometry &&
+        !google.maps.geometry.poly.isLocationOnEdge(userLatLng, new google.maps.Polyline({ path: routePath }), 1e-3)
+      ) {
+        // A simple distance check might be better than the above
+        const nearestPoint = google.maps.geometry.spherical.computeDistanceBetween(userLatLng, routePath[0]);
+        let isOffRoute = true;
+        // More robust check needed, for now we will just check distance to the start
+        // A better check would iterate through polyline segments
+        
+        // For simplicity, let's just trigger reroute if user is off the polyline path
+        console.log("User is off route, rerouting...");
+        handleReroute(userLocation, selectedRoute.destination);
+      }
+    }
+  }, [userLocation, isNavigating, selectedRoute, handleReroute]);
 
   useEffect(() => {
     setIsClient(true);
@@ -203,7 +204,7 @@ export default function ClientPage() {
     }
   };
 
-  const handleRouteSelect = async (route: Route) => {
+  const handleRouteSelect = useCallback(async (route: Route) => {
     if (selectedRoute?.id === route.id) {
        // If re-selecting the same route, start navigation
        if (!isNavigating) {
@@ -243,7 +244,7 @@ export default function ClientPage() {
     } finally {
       setIsAiRunning(false);
     }
-  };
+  }, [isNavigating, selectedRoute?.id, toast]);
 
   const hospitalsToShow = accidentInfo.highlightHospitals ? mockHospitals : [];
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -279,10 +280,10 @@ export default function ClientPage() {
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 overflow-hidden">
         <div className="col-span-1 h-full overflow-y-auto">
           <RoutePlanner
+            onFindRoutes={handleFindRoutes}
             routes={routes}
             selectedRoute={selectedRoute}
             onRouteSelect={handleRouteSelect}
-            onFindRoutes={handleFindRoutes}
             isFindingRoutes={isFindingRoutes}
             isAiRunning={isAiRunning}
             accidentDetected={accidentInfo.accidentDetected}
@@ -334,3 +335,5 @@ export default function ClientPage() {
     </div>
   );
 }
+
+    

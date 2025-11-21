@@ -25,6 +25,58 @@ import { cn } from '@/lib/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 
+type LocationInputProps = {
+  label: string;
+  onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
+};
+
+function LocationInput({ label, onPlaceSelect }: LocationInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [inputValue, setInputValue] = useState('');
+  const map = useMap();
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+
+  useEffect(() => {
+    if (!map || !inputRef.current) return;
+
+    if (!autocompleteRef.current) {
+      autocompleteRef.current = new google.maps.places.Autocomplete(
+        inputRef.current,
+        {
+          fields: ['geometry', 'name', 'formatted_address'],
+        }
+      );
+
+      autocompleteRef.current.addListener('place_changed', () => {
+        const place = autocompleteRef.current?.getPlace();
+        if (place) {
+          onPlaceSelect(place);
+          setInputValue(place.formatted_address || place.name || '');
+        }
+      });
+    }
+  }, [map, onPlaceSelect]);
+
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={label.toLowerCase()}>{label}</Label>
+      <Input
+        id={label.toLowerCase()}
+        ref={inputRef}
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onFocus={() => {
+          if (inputValue) {
+            // This helps re-trigger suggestions if user clears and re-focuses
+          }
+        }}
+        placeholder="Enter a location"
+      />
+    </div>
+  );
+}
+
+
 type RoutePlannerProps = {
   routes: Route[];
   selectedRoute: Route | null;
@@ -36,57 +88,6 @@ type RoutePlannerProps = {
   locationInfo: LocationInfo | null;
   isNavigating: boolean;
 };
-
-function LocationInput({
-  label,
-  onPlaceSelect,
-}: {
-  label: string;
-  onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [inputValue, setInputValue] = useState('');
-  const map = useMap();
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
-
-  useEffect(() => {
-    if (!map || !inputRef.current) return;
-
-    if (!autocompleteRef.current) {
-        autocompleteRef.current = new google.maps.places.Autocomplete(
-          inputRef.current,
-          {
-            fields: ['geometry', 'name', 'formatted_address'],
-          }
-        );
-    
-        autocompleteRef.current.addListener(
-          'place_changed',
-          () => {
-            const place = autocompleteRef.current?.getPlace();
-            if (place) {
-              onPlaceSelect(place);
-              setInputValue(place.formatted_address || place.name || '');
-            }
-          }
-        );
-    }
-  }, [map, onPlaceSelect]);
-
-
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={label.toLowerCase()}>{label}</Label>
-      <Input
-        id={label.toLowerCase()}
-        ref={inputRef}
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        placeholder="Enter a location"
-      />
-    </div>
-  );
-}
 
 
 export function RoutePlanner({
@@ -250,3 +251,5 @@ export function RoutePlanner({
     </div>
   );
 }
+
+    
