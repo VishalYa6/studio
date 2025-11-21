@@ -2,6 +2,8 @@
 
 import { accidentDetectionAndHospitalHighlight } from '@/ai/flows/accident-detection-hospital-highlight';
 import { getLocationInfo } from '@/ai/flows/location-info';
+import { getRoute } from '@/ai/flows/get-route';
+import { reroute } from '@/ai/flows/reroute';
 
 export async function checkRouteForAccident(routeDescription: string) {
   try {
@@ -25,3 +27,5 @@ export async function getRealtimeInfo(location: string) {
     return null;
   }
 }
+
+export { getRoute, reroute };
