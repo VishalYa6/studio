@@ -124,15 +124,15 @@ export default function ClientPage() {
   useEffect(() => {
     if (isNavigating && userLocation && selectedRoute && !isRerouting) {
         // Ensure the geometry library is loaded
-        if (google.maps.geometry && google.maps.geometry.poly) {
+        if (window.google && window.google.maps && window.google.maps.geometry && window.google.maps.geometry.poly) {
             const routePolyline = new google.maps.Polyline({ path: selectedRoute.path });
             const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
 
             // Check if the user's location is on or near the polyline within the threshold
-            const isUserOnRoute = google.maps.geometry.poly.isLocationOnEdge(
+            const isUserOnRoute = window.google.maps.geometry.poly.isLocationOnEdge(
                 userLatLng,
                 routePolyline,
-                REROUTE_THRESHOLD_METERS * 0.00001 // Approximation for tolerance in degrees
+                1e-3 // A reasonable tolerance for isLocationOnEdge
             );
 
             if (!isUserOnRoute) {
