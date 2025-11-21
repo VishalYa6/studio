@@ -109,11 +109,10 @@ const getRouteFlow = ai.defineFlow(
           overallTraffic = classifyTraffic(leg.duration_in_traffic.value, leg.duration.value);
 
           leg.steps.forEach(step => {
-            if (step.traffic_speed_entry) {
-              const speed = step.traffic_speed_entry.speed;
               const path = polyline.decode(step.polyline.points).map(([lat, lng]) => ({ lat, lng }));
+              // Fallback to NORMAL speed if traffic data is unavailable for a step
+              const speed = step.traffic_speed_entry?.speed || 'NORMAL';
               trafficSegments.push({ path, speed });
-            }
           });
         }
         
