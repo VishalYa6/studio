@@ -32,3 +32,9 @@ export type LocationInfo = {
   weather: string;
   traffic: string;
 };
+
+export type Message = {
+  id: string;
+  role: 'user' | 'bot';
+  content: string;
+};

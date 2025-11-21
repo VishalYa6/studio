@@ -24,6 +24,7 @@ import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
+import { TrafficChatbot } from './traffic-chatbot';
 
 type LocationInputProps = {
   label: string;
@@ -248,6 +249,12 @@ export function RoutePlanner({
               </div>
             )}
           </div>
+          {selectedRoute && (
+            <>
+              <Separator />
+              <TrafficChatbot selectedRoute={selectedRoute} />
+            </>
+          )}
         </div>
       </ScrollArea>
     </div>
