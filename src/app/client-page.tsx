@@ -96,6 +96,7 @@ export default function ClientPage() {
         distance: newRouteData.distance,
         duration: newRouteData.duration,
         source: currentLocation, // new source is current location
+        sourceAddress: 'Your Location',
         // traffic info will be lost on reroute with current setup, can be enhanced
         traffic: 'light',
         trafficSegments: [], 
@@ -122,38 +123,21 @@ export default function ClientPage() {
   // Effect to handle automatic rerouting
   useEffect(() => {
     if (isNavigating && userLocation && selectedRoute && !isRerouting) {
-        const routePolyline = new google.maps.Polyline({ path: selectedRoute.path });
-        const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
-
+        // Ensure the geometry library is loaded
         if (google.maps.geometry && google.maps.geometry.poly) {
-            const isUserOnRoute = google.maps.geometry.poly.isLocationOnEdge(userLatLng, routePolyline, 1e-3); // 1e-3 is tolerance
+            const routePolyline = new google.maps.Polyline({ path: selectedRoute.path });
+            const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
+
+            // Check if the user's location is on or near the polyline within the threshold
+            const isUserOnRoute = google.maps.geometry.poly.isLocationOnEdge(
+                userLatLng,
+                routePolyline,
+                REROUTE_THRESHOLD_METERS * 0.00001 // Approximation for tolerance in degrees
+            );
 
             if (!isUserOnRoute) {
-                // Find the nearest point on the route to the user
-                let nearestDistance = Infinity;
-                
-                // This is a simplification. A proper implementation would find the nearest point on the entire polyline.
-                // For performance, we check against a subset of points or use a library.
-                // Here, we just calculate distance to the first point as a proxy.
-                const distanceToStart = google.maps.geometry.spherical.computeDistanceBetween(userLatLng, new google.maps.LatLng(selectedRoute.path[0]));
-
-                // A more accurate but expensive way to find if user is off-route
-                // is to check the distance to the closest edge of the polyline.
-                // For this demo, a simple distance check is enough.
-                let minDistance = Infinity;
-                for (let i = 0; i < selectedRoute.path.length - 1; i++) {
-                    const segment = new google.maps.Polyline({
-                        path: [selectedRoute.path[i], selectedRoute.path[i+1]]
-                    });
-                    // This isn't a public API, but shows the intent. isLocationOnEdge is better.
-                    // The logic here is simplified. A real app would project the point onto the line segment.
-                }
-
-                // Let's use isLocationOnEdge as the primary check and add a distance threshold as a fallback
-                if (!google.maps.geometry.poly.isLocationOnEdge(userLatLng, routePolyline, REROUTE_THRESHOLD_METERS * 0.00001)) {
-                     console.log("User is off route, rerouting...");
-                     handleReroute(userLocation, selectedRoute.destination);
-                }
+                 console.log("User is off route, rerouting...");
+                 handleReroute(userLocation, selectedRoute.destination);
             }
         }
     }
