@@ -333,7 +333,7 @@ export default function ClientPage() {
           </code>{' '}
           to the{' '}
           <code className="font-mono rounded bg-muted px-1 py-0.5">
-            .env.local
+            .env
           </code>{' '}
           file.
         </p>

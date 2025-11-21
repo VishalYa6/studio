@@ -57,6 +57,13 @@ function LocationInput({ label, onPlaceSelect }: LocationInputProps) {
     }
   }, [map, onPlaceSelect]);
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+    if (!e.target.value) {
+        onPlaceSelect(null);
+    }
+  }
+
   return (
     <div className="grid gap-2">
       <Label htmlFor={label.toLowerCase()}>{label}</Label>
@@ -64,12 +71,7 @@ function LocationInput({ label, onPlaceSelect }: LocationInputProps) {
         id={label.toLowerCase()}
         ref={inputRef}
         value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onFocus={() => {
-          if (inputValue) {
-            // This helps re-trigger suggestions if user clears and re-focuses
-          }
-        }}
+        onChange={handleInputChange}
         placeholder="Enter a location"
       />
     </div>
@@ -251,5 +253,3 @@ export function RoutePlanner({
     </div>
   );
 }
-
-    
