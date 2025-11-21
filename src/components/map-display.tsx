@@ -2,13 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import { Map, AdvancedMarker, useMap } from '@vis.gl/react-google-maps';
-import type { Route, Hospital } from '@/lib/types';
+import type { Route, Hospital, Location } from '@/lib/types';
 import { MapPin, Hospital as HospitalIcon } from 'lucide-react';
+import { UserMarker } from './user-marker';
 
 type MapDisplayProps = {
   routes: Route[];
   selectedRoute: Route | null;
   hospitals: Hospital[];
+  userLocation: Location | null;
 };
 
 const getTrafficColor = (speed: string) => {
@@ -124,7 +126,7 @@ function Markers({ routes, hospitals }: { routes: Route[], hospitals: Hospital[]
 }
 
 
-export function MapDisplay({ routes, selectedRoute, hospitals }: MapDisplayProps) {
+export function MapDisplay({ routes, selectedRoute, hospitals, userLocation }: MapDisplayProps) {
   const map = useMap();
   const firstLoad = useRef(true);
 
@@ -151,6 +153,7 @@ export function MapDisplay({ routes, selectedRoute, hospitals }: MapDisplayProps
       >
         <Directions routes={routes} selectedRoute={selectedRoute} />
         <Markers routes={routes} hospitals={hospitals} />
+        {userLocation && <UserMarker position={userLocation} />}
       </Map>
     </div>
   );

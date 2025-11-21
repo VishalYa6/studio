@@ -18,6 +18,7 @@ import {
   Wind,
   Cloud,
   CircleGauge,
+  Navigation,
 } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ type RoutePlannerProps = {
   isAiRunning: boolean;
   accidentDetected: boolean;
   locationInfo: LocationInfo | null;
+  isNavigating: boolean;
 };
 
 function LocationInput({
@@ -96,6 +98,7 @@ export function RoutePlanner({
   isAiRunning,
   accidentDetected,
   locationInfo,
+  isNavigating,
 }: RoutePlannerProps) {
   const [localSource, setLocalSource] = useState<google.maps.places.PlaceResult | null>(null);
   const [localDestination, setLocalDestination] = useState<google.maps.places.PlaceResult | null>(null);
@@ -165,7 +168,16 @@ export function RoutePlanner({
           <Separator />
           
           <div>
-            <h3 className="mb-4 text-lg font-semibold">Suggested Routes</h3>
+             <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Suggested Routes</h3>
+                {isNavigating && (
+                  <div className="flex items-center gap-2 text-sm text-primary font-medium">
+                    <Navigation className="h-4 w-4 animate-pulse" />
+                    <span>Navigating...</span>
+                  </div>
+                )}
+            </div>
+
             {isFindingRoutes ? (
               <div className="space-y-4">
                 <Skeleton className="h-24 w-full" />

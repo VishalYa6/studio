@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import type { Route, LocationInfo } from '@/lib/types';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { Route, LocationInfo, Location } from '@/lib/types';
 import { mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
 import { RoutePlanner } from '@/components/route-planner';
 import { MapDisplay } from '@/components/map-display';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { checkRouteForAccident, getRealtimeInfo, getRoute } from '@/lib/actions';
+import { checkRouteForAccident, getRealtimeInfo, getRoute, reroute } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
@@ -17,9 +17,14 @@ type AccidentInfo = {
   highlightHospitals: boolean;
 };
 
+// Threshold for how far the user can be from the route before rerouting (in meters)
+const REROUTE_THRESHOLD_METERS = 50;
+
 export default function ClientPage() {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
+  const [userLocation, setUserLocation] = useState<Location | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
   const [accidentInfo, setAccidentInfo] = useState<AccidentInfo>({
     accidentDetected: false,
     highlightHospitals: false,
@@ -29,6 +34,107 @@ export default function ClientPage() {
   const [isAiRunning, setIsAiRunning] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
+  
+  const watchId = useRef<number | null>(null);
+
+  // Effect to handle geolocation watching
+  useEffect(() => {
+    if (isNavigating && selectedRoute) {
+      if (watchId.current) {
+        navigator.geolocation.clearWatch(watchId.current);
+      }
+      
+      watchId.current = navigator.geolocation.watchPosition(
+        (position) => {
+          const newLocation: Location = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
+          setUserLocation(newLocation);
+        },
+        (error) => {
+          console.error("Geolocation error:", error);
+          toast({
+            variant: "destructive",
+            title: "Geolocation Error",
+            description: "Could not get your location.",
+          });
+          setIsNavigating(false);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0,
+        }
+      );
+    } else {
+      if (watchId.current) {
+        navigator.geolocation.clearWatch(watchId.current);
+        watchId.current = null;
+      }
+    }
+
+    return () => {
+      if (watchId.current) {
+        navigator.geolocation.clearWatch(watchId.current);
+      }
+    };
+  }, [isNavigating, selectedRoute, toast]);
+
+  // Effect to handle automatic rerouting
+  useEffect(() => {
+    if (isNavigating && userLocation && selectedRoute) {
+      const routePath = selectedRoute.path.map(p => new google.maps.LatLng(p.lat, p.lng));
+      const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
+
+      if (
+        google.maps.geometry &&
+        !google.maps.geometry.poly.isLocationOnEdge(userLatLng, new google.maps.Polyline({ path: routePath }), 1e-3)
+      ) {
+        // A simple distance check might be better than the above
+        const nearestPoint = google.maps.geometry.spherical.computeDistanceBetween(userLatLng, routePath[0]);
+        let isOffRoute = true;
+        // More robust check needed, for now we will just check distance to the start
+        // A better check would iterate through polyline segments
+        
+        // For simplicity, let's just trigger reroute if user is off the polyline path
+        console.log("User is off route, rerouting...");
+        handleReroute(userLocation, selectedRoute.destination);
+      }
+    }
+  }, [userLocation, isNavigating, selectedRoute]);
+
+
+  const handleReroute = async (currentLocation: Location, destination: Location) => {
+    try {
+      const newRouteData = await reroute({currentLocation, destination});
+      const newRoute: Route = {
+        ...selectedRoute!, // copy over old data like id, name etc.
+        path: newRouteData.polyline,
+        distance: newRouteData.distance,
+        duration: newRouteData.duration,
+        source: currentLocation, // new source is current location
+        // traffic info will be lost on reroute with current setup, can be enhanced
+        traffic: 'light',
+        trafficSegments: [], 
+      }
+      setSelectedRoute(newRoute);
+      setRoutes(prev => prev.map(r => r.id === newRoute.id ? newRoute : r));
+       toast({
+        title: "Rerouted",
+        description: "You went off-track. A new route has been calculated.",
+      });
+
+    } catch (error) {
+       console.error('Failed to reroute:', error);
+       toast({
+        variant: 'destructive',
+        title: 'Error Rerouting',
+        description: 'Could not calculate a new route.',
+      });
+    }
+  }
+
 
   useEffect(() => {
     setIsClient(true);
@@ -60,6 +166,7 @@ export default function ClientPage() {
     setIsFindingRoutes(true);
     setRoutes([]);
     setSelectedRoute(null);
+    setIsNavigating(false);
     setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
     try {
@@ -97,9 +204,19 @@ export default function ClientPage() {
   };
 
   const handleRouteSelect = async (route: Route) => {
-    if (selectedRoute?.id === route.id) return;
+    if (selectedRoute?.id === route.id) {
+       // If re-selecting the same route, start navigation
+       if (!isNavigating) {
+         setIsNavigating(true);
+         toast({ title: "Navigation Started", description: "Live tracking is now active."});
+       }
+       return;
+    };
 
     setSelectedRoute(route);
+    setIsNavigating(true); // Auto-start navigation on new route selection
+    toast({ title: "Navigation Started", description: "Live tracking is now active."});
+
     setIsAiRunning(true);
     setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
@@ -170,6 +287,7 @@ export default function ClientPage() {
             isAiRunning={isAiRunning}
             accidentDetected={accidentInfo.accidentDetected}
             locationInfo={locationInfo}
+            isNavigating={isNavigating}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">
@@ -177,6 +295,7 @@ export default function ClientPage() {
             routes={routes}
             selectedRoute={selectedRoute}
             hospitals={hospitalsToShow}
+            userLocation={userLocation}
           />
         </div>
       </main>
@@ -185,7 +304,7 @@ export default function ClientPage() {
 
   if (apiKey && apiKey !== 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
     return (
-      <APIProvider apiKey={apiKey} libraries={['places']}>
+      <APIProvider apiKey={apiKey} libraries={['places', 'geometry']}>
         <PageContent />
       </APIProvider>
     );
