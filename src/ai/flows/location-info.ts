@@ -7,7 +7,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const LocationInfoInputSchema = z.object({
   location: z.string().describe('The city for which to get information.'),
@@ -31,7 +31,9 @@ const locationInfoPrompt = ai.definePrompt({
   name: 'locationInfoPrompt',
   input: { schema: LocationInfoInputSchema },
   output: { schema: LocationInfoOutputSchema },
-  prompt: `Provide a realistic AQI, weather, and traffic update for the following location: {{{location}}}.
+  prompt: `You are a Bengaluru city assistant. Provide a realistic AQI and weather update for {{{location}}}.
+
+For traffic, act as if you are summarizing the latest public alerts from the Bengaluru Traffic Police. Mention specific areas or roads with congestion, accidents, or slowdowns. Be specific and concise.
 
 Return a JSON object with the requested information.`,
 });
