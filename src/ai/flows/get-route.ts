@@ -11,8 +11,11 @@ import {
   Client,
   DirectionsRequest,
   TravelMode,
+  TrafficModel,
+  UnitSystem,
 } from '@googlemaps/google-maps-services-js';
 import * as polyline from 'polyline';
+import { LatLng } from '@/lib/types';
 
 const LatLngSchema = z.object({
   lat: z.number(),
@@ -23,17 +26,40 @@ const GetRouteInputSchema = z.object({
   source: LatLngSchema,
   destination: LatLngSchema,
 });
-type GetRouteInput = z.infer<typeof GetRouteInputSchema>;
 
-const GetRouteOutputSchema = z.object({
-  polyline: z.array(LatLngSchema),
-  distance: z.string(),
-  duration: z.string(),
+const TrafficSegmentSchema = z.object({
+  path: z.array(LatLngSchema),
+  speed: z.string(),
 });
-type GetRouteOutput = z.infer<typeof GetRouteOutputSchema>;
 
-export async function getRoute(input: GetRouteInput): Promise<GetRouteOutput> {
+const RouteSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  source: LatLngSchema,
+  destination: LatLngSchema,
+  sourceAddress: z.string(),
+  destinationAddress: z.string(),
+  path: z.array(LatLngSchema),
+  duration: z.string(),
+  distance: z.string(),
+  traffic: z.enum(['light', 'moderate', 'heavy']),
+  trafficSegments: z.array(TrafficSegmentSchema),
+});
+
+const GetRouteOutputSchema = z.array(RouteSchema);
+
+export async function getRoute(
+  input: z.infer<typeof GetRouteInputSchema>
+): Promise<z.infer<typeof GetRouteOutputSchema>> {
   return getRouteFlow(input);
+}
+
+// Helper to classify traffic
+const classifyTraffic = (durationInTraffic: number, duration: number): 'light' | 'moderate' | 'heavy' => {
+  const ratio = durationInTraffic / duration;
+  if (ratio < 1.2) return 'light';
+  if (ratio < 1.6) return 'moderate';
+  return 'heavy';
 }
 
 const getRouteFlow = ai.defineFlow(
@@ -56,6 +82,10 @@ const getRouteFlow = ai.defineFlow(
         destination: input.destination,
         mode: TravelMode.driving,
         key: apiKey,
+        alternatives: true,
+        units: UnitSystem.metric,
+        departure_time: 'now',
+        traffic_model: TrafficModel.best_guess
       },
     };
 
@@ -65,23 +95,49 @@ const getRouteFlow = ai.defineFlow(
       if (response.data.routes.length === 0) {
         throw new Error('No routes found.');
       }
-
-      const route = response.data.routes[0];
-      const leg = route.legs[0];
-
-      if (!route.overview_polyline || !leg.distance || !leg.duration) {
-        throw new Error('Invalid route data received from Google Maps API.');
-      }
       
-      const decodedPolyline = polyline
-        .decode(route.overview_polyline.points)
-        .map(([lat, lng]) => ({ lat, lng }));
+      const routes = response.data.routes.map((route, index) => {
+        const leg = route.legs[0];
+        if (!route.overview_polyline || !leg.distance || !leg.duration || !leg.start_address || !leg.end_address) {
+          throw new Error('Invalid route data received from Google Maps API.');
+        }
 
-      return {
-        polyline: decodedPolyline,
-        distance: leg.distance.text,
-        duration: leg.duration.text,
-      };
+        const trafficSegments: { path: LatLng[], speed: string }[] = [];
+        let overallTraffic: 'light' | 'moderate' | 'heavy' = 'light';
+        
+        if (leg.duration_in_traffic) {
+          overallTraffic = classifyTraffic(leg.duration_in_traffic.value, leg.duration.value);
+
+          leg.steps.forEach(step => {
+            if (step.traffic_speed_entry) {
+              const speed = step.traffic_speed_entry.speed;
+              const path = polyline.decode(step.polyline.points).map(([lat, lng]) => ({ lat, lng }));
+              trafficSegments.push({ path, speed });
+            }
+          });
+        }
+        
+        const decodedPolyline = polyline
+          .decode(route.overview_polyline.points)
+          .map(([lat, lng]) => ({ lat, lng }));
+        
+        return {
+          id: `route-${index}`,
+          name: route.summary || `Route ${index + 1}`,
+          source: leg.start_location,
+          destination: leg.end_location,
+          sourceAddress: leg.start_address,
+          destinationAddress: leg.end_address,
+          path: decodedPolyline,
+          distance: leg.distance.text,
+          duration: leg.duration_in_traffic ? leg.duration_in_traffic.text : leg.duration.text,
+          traffic: overallTraffic,
+          trafficSegments: trafficSegments,
+        };
+      });
+
+      return routes;
+
     } catch (error: any) {
       console.error('Error fetching directions:', error.response?.data || error.message);
       throw new Error('Failed to get route from Google Maps API.');

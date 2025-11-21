@@ -3,6 +3,11 @@ export type Location = {
   lng: number;
 };
 
+export type TrafficSegment = {
+  path: Location[];
+  speed: string; // e.g., 'NORMAL', 'SLOW', 'TRAFFIC_JAM'
+};
+
 export type Route = {
   id: string;
   name: string;
@@ -14,6 +19,7 @@ export type Route = {
   duration: string;
   distance: string;
   traffic: 'light' | 'moderate' | 'heavy';
+  trafficSegments: TrafficSegment[];
 };
 
 export type Hospital = {

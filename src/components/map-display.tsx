@@ -1,11 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import {
-  Map,
-  AdvancedMarker,
-  useMap,
-} from '@vis.gl/react-google-maps';
+import { Map, AdvancedMarker, useMap } from '@vis.gl/react-google-maps';
 import type { Route, Hospital } from '@/lib/types';
 import { MapPin, Hospital as HospitalIcon } from 'lucide-react';
 
@@ -15,7 +11,21 @@ type MapDisplayProps = {
   hospitals: Hospital[];
 };
 
-function Directions({ routes, selectedRoute }: { routes: Route[], selectedRoute: Route | null }) {
+const getTrafficColor = (speed: string) => {
+  switch (speed) {
+    case 'NORMAL':
+      return '#4CAF50'; // Green
+    case 'SLOW':
+      return '#FFC107'; // Amber
+    case 'TRAFFIC_JAM':
+      return '#F44336'; // Red
+    default:
+      return '#007BFF'; // Blue for unknown
+  }
+};
+
+
+function Directions({ routes, selectedRoute }: { routes: Route[]; selectedRoute: Route | null }) {
   const map = useMap();
   const polylinesRef = useRef<google.maps.Polyline[]>([]);
 
@@ -32,16 +42,33 @@ function Directions({ routes, selectedRoute }: { routes: Route[], selectedRoute:
 
     routes.forEach(route => {
       const isSelected = route.id === selectedRoute?.id;
-      const polyline = new google.maps.Polyline({
-        path: route.path,
-        strokeColor: isSelected ? '#007BFF' : '#9DBFF9',
-        strokeOpacity: isSelected ? 1.0 : 0.7,
-        strokeWeight: isSelected ? 8 : 6,
-        zIndex: isSelected ? 2 : 1,
-      });
-
-      polyline.setMap(map);
-      polylinesRef.current.push(polyline);
+      
+      if (route.trafficSegments && route.trafficSegments.length > 0) {
+        // Render polylines with traffic colors
+        route.trafficSegments.forEach((segment, index) => {
+          const trafficPolyline = new google.maps.Polyline({
+            path: segment.path,
+            strokeColor: getTrafficColor(segment.speed),
+            strokeOpacity: isSelected ? 1.0 : 0.5,
+            strokeWeight: isSelected ? 8 : 6,
+            zIndex: isSelected ? 2 : 1,
+          });
+          trafficPolyline.setMap(map);
+          polylinesRef.current.push(trafficPolyline);
+        });
+      } else {
+        // Fallback to a simple polyline if no traffic data
+        const simplePolyline = new google.maps.Polyline({
+          path: route.path,
+          strokeColor: isSelected ? '#007BFF' : '#9DBFF9',
+          strokeOpacity: isSelected ? 1.0 : 0.7,
+          strokeWeight: isSelected ? 8 : 6,
+          zIndex: isSelected ? 2 : 1,
+        });
+        simplePolyline.setMap(map);
+        polylinesRef.current.push(simplePolyline);
+      }
+      
       route.path.forEach(latLng => bounds.extend(latLng));
     });
 
@@ -53,42 +80,48 @@ function Directions({ routes, selectedRoute }: { routes: Route[], selectedRoute:
     return () => {
       polylinesRef.current.forEach(polyline => polyline.setMap(null));
     };
-
   }, [map, routes, selectedRoute]);
 
   return null;
 }
 
-function Markers({ route, hospitals }: { route: Route | null, hospitals: Hospital[] }) {
-    if (!route) return null;
-  
-    return (
-      <>
-        <AdvancedMarker position={route.source}>
+function Markers({ routes, hospitals }: { routes: Route[], hospitals: Hospital[] }) {
+  const route = routes[0]; // Use the first route for source/dest markers
+  if (!route) return null;
+
+  return (
+    <>
+      <AdvancedMarker position={route.source}>
+        <div className="flex flex-col items-center">
+          <MapPin className="h-8 w-8 text-green-600 drop-shadow-lg" fill="currentColor" />
+          <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">
+            Source
+          </span>
+        </div>
+      </AdvancedMarker>
+      <AdvancedMarker position={route.destination}>
+        <div className="flex flex-col items-center">
+          <MapPin className="h-8 w-8 text-red-600 drop-shadow-lg" fill="currentColor" />
+          <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">
+            Destination
+          </span>
+        </div>
+      </AdvancedMarker>
+      {hospitals.map(hospital => (
+        <AdvancedMarker key={hospital.name} position={hospital.location}>
           <div className="flex flex-col items-center">
-              <MapPin className="h-8 w-8 text-green-600 drop-shadow-lg" fill="currentColor" />
-              <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">Source</span>
-          </div>
-        </AdvancedMarker>
-        <AdvancedMarker position={route.destination}>
-          <div className="flex flex-col items-center">
-              <MapPin className="h-8 w-8 text-red-600 drop-shadow-lg" fill="currentColor" />
-               <span className="mt-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">Destination</span>
-          </div>
-        </AdvancedMarker>
-        {hospitals.map((hospital) => (
-          <AdvancedMarker key={hospital.name} position={hospital.location}>
-            <div className="flex flex-col items-center">
-              <div className="rounded-full bg-accent p-2 shadow-lg">
-                  <HospitalIcon className="h-5 w-5 text-accent-foreground" />
-              </div>
-              <span className="mt-1 max-w-24 text-center rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">{hospital.name}</span>
+            <div className="rounded-full bg-accent p-2 shadow-lg">
+              <HospitalIcon className="h-5 w-5 text-accent-foreground" />
             </div>
-          </AdvancedMarker>
-        ))}
-      </>
-    );
-  }
+            <span className="mt-1 max-w-24 text-center rounded-md bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">
+              {hospital.name}
+            </span>
+          </div>
+        </AdvancedMarker>
+      ))}
+    </>
+  );
+}
 
 
 export function MapDisplay({ routes, selectedRoute, hospitals }: MapDisplayProps) {
@@ -117,7 +150,7 @@ export function MapDisplay({ routes, selectedRoute, hospitals }: MapDisplayProps
         gestureHandling="greedy"
       >
         <Directions routes={routes} selectedRoute={selectedRoute} />
-        <Markers route={selectedRoute || routes[0]} hospitals={hospitals} />
+        <Markers routes={routes} hospitals={hospitals} />
       </Map>
     </div>
   );

@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Route, LocationInfo } from '@/lib/types';
-import { mockRoutes, mockHospitals } from '@/lib/data';
+import { mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
 import { RoutePlanner } from '@/components/route-planner';
 import { MapDisplay } from '@/components/map-display';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { checkRouteForAccident, getRealtimeInfo } from '@/lib/actions';
+import { checkRouteForAccident, getRealtimeInfo, getRoute } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
@@ -44,15 +44,15 @@ export default function ClientPage() {
     fetchLocationInfo();
   }, []);
 
-  const handleFindRoutes = (
+  const handleFindRoutes = async (
     source: google.maps.places.PlaceResult | null,
     destination: google.maps.places.PlaceResult | null
   ) => {
-    if (!source || !destination) {
+    if (!source?.geometry?.location || !destination?.geometry?.location) {
       toast({
         variant: 'destructive',
         title: 'Missing information',
-        description: 'Please select a source and destination.',
+        description: 'Please select a valid source and destination.',
       });
       return;
     }
@@ -62,36 +62,38 @@ export default function ClientPage() {
     setSelectedRoute(null);
     setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
-    setTimeout(() => {
+    try {
       const sourceLocation = {
-        lat: source.geometry?.location?.lat() || 0,
-        lng: source.geometry?.location?.lng() || 0,
+        lat: source.geometry.location.lat(),
+        lng: source.geometry.location.lng(),
       };
       const destinationLocation = {
-        lat: destination.geometry?.location?.lat() || 0,
-        lng: destination.geometry?.location?.lng() || 0,
+        lat: destination.geometry.location.lat(),
+        lng: destination.geometry.location.lng(),
       };
-      
-      const currentSourceAddress = source.formatted_address || source.name || '';
-      const currentDestinationAddress = destination.formatted_address || destination.name || '';
 
+      const foundRoutes = await getRoute({ source: sourceLocation, destination: destinationLocation });
 
-      const updatedRoutes = mockRoutes.map(route => ({
-        ...route,
-        source: sourceLocation,
-        destination: destinationLocation,
-        sourceAddress: currentSourceAddress,
-        destinationAddress:
-        currentDestinationAddress,
-        path: [sourceLocation, destinationLocation],
-      }));
-
-      setRoutes(updatedRoutes);
-      if (updatedRoutes.length > 0) {
-        handleRouteSelect(updatedRoutes[0]);
+      if (foundRoutes && foundRoutes.length > 0) {
+        setRoutes(foundRoutes);
+        handleRouteSelect(foundRoutes[0]);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'No Routes Found',
+          description: 'Could not find any routes between the selected locations.',
+        });
       }
+    } catch (error) {
+      console.error('Failed to find routes:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error Finding Routes',
+        description: 'An error occurred while fetching route information.',
+      });
+    } finally {
       setIsFindingRoutes(false);
-    }, 1500);
+    }
   };
 
   const handleRouteSelect = async (route: Route) => {
