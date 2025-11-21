@@ -18,7 +18,7 @@ type AccidentInfo = {
 };
 
 // Threshold for how far the user can be from the route before rerouting (in meters)
-const REROUTE_THRESHOLD_METERS = 50;
+const REROUTE_THRESHOLD_METERS = 20000;
 
 export default function ClientPage() {
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -132,7 +132,7 @@ export default function ClientPage() {
             const isUserOnRoute = window.google.maps.geometry.poly.isLocationOnEdge(
                 userLatLng,
                 routePolyline,
-                1e-3 // A reasonable tolerance for isLocationOnEdge
+                REROUTE_THRESHOLD_METERS / 100000 // Convert meters to a reasonable tolerance for isLocationOnEdge
             );
 
             if (!isUserOnRoute) {
