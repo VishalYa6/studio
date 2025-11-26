@@ -38,7 +38,43 @@ export default function ClientPage() {
   
   const watchId = useRef<number | null>(null);
 
-  // Effect to handle geolocation watching
+  // Get user's initial position
+  useEffect(() => {
+    setIsClient(true);
+    
+    // Fetch initial location info for the city
+    const fetchLocationInfo = async () => {
+      try {
+        const info = await getRealtimeInfo('Bengaluru');
+        setLocationInfo(info);
+      } catch (error) {
+        console.error('Failed to fetch location info', error);
+      }
+    };
+    fetchLocationInfo();
+    
+    // Get user's initial GPS location
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+      },
+      (error) => {
+        console.error("Initial geolocation error:", error);
+        toast({
+          variant: "destructive",
+          title: "Location Needed",
+          description: "Please enable location services to use your live location as the source.",
+        });
+      }
+    );
+
+  }, [toast]);
+
+
+  // Effect to handle live geolocation watching during navigation
   useEffect(() => {
     if (isNavigating) {
       if (watchId.current) {
@@ -54,7 +90,7 @@ export default function ClientPage() {
           setUserLocation(newLocation);
         },
         (error) => {
-          console.error("Geolocation error:", error);
+          console.error("Geolocation watch error:", error);
           toast({
             variant: "destructive",
             title: "Geolocation Error",
@@ -123,16 +159,14 @@ export default function ClientPage() {
   // Effect to handle automatic rerouting
   useEffect(() => {
     if (isNavigating && userLocation && selectedRoute && !isRerouting) {
-        // Ensure the geometry library is loaded
         if (window.google && window.google.maps && window.google.maps.geometry && window.google.maps.geometry.poly) {
             const routePolyline = new google.maps.Polyline({ path: selectedRoute.path });
             const userLatLng = new google.maps.LatLng(userLocation.lat, userLocation.lng);
 
-            // Check if the user's location is on or near the polyline within the threshold
             const isUserOnRoute = window.google.maps.geometry.poly.isLocationOnEdge(
                 userLatLng,
                 routePolyline,
-                REROUTE_THRESHOLD_METERS / 100000 // Convert meters to a reasonable tolerance for isLocationOnEdge
+                REROUTE_THRESHOLD_METERS / 100000 
             );
 
             if (!isUserOnRoute) {
@@ -143,29 +177,24 @@ export default function ClientPage() {
     }
   }, [userLocation, isNavigating, selectedRoute, handleReroute, isRerouting]);
 
-  useEffect(() => {
-    setIsClient(true);
-    const fetchLocationInfo = async () => {
-      try {
-        const info = await getRealtimeInfo('Bengaluru');
-        setLocationInfo(info);
-      } catch (error) {
-        console.error('Failed to fetch location info', error);
-      }
-    };
-
-    fetchLocationInfo();
-  }, []);
 
   const handleFindRoutes = async (
-    source: google.maps.places.PlaceResult | null,
     destination: google.maps.places.PlaceResult | null
   ) => {
-    if (!source?.geometry?.location || !destination?.geometry?.location) {
+    if (!userLocation) {
+       toast({
+        variant: 'destructive',
+        title: 'Location not available',
+        description: 'Could not determine your current location. Please ensure location services are enabled.',
+      });
+      return;
+    }
+
+    if (!destination?.geometry?.location) {
       toast({
         variant: 'destructive',
         title: 'Missing information',
-        description: 'Please select a valid source and destination.',
+        description: 'Please select a valid destination.',
       });
       return;
     }
@@ -177,10 +206,7 @@ export default function ClientPage() {
     setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
     try {
-      const sourceLocation = {
-        lat: source.geometry.location.lat(),
-        lng: source.geometry.location.lng(),
-      };
+      const sourceLocation = userLocation;
       const destinationLocation = {
         lat: destination.geometry.location.lat(),
         lng: destination.geometry.location.lng(),
@@ -212,7 +238,6 @@ export default function ClientPage() {
 
   const handleRouteSelect = useCallback(async (route: Route) => {
     if (selectedRoute?.id === route.id) {
-       // If re-selecting the same route, start navigation
        if (!isNavigating) {
          setIsNavigating(true);
          toast({ title: "Navigation Started", description: "Live tracking is now active."});
@@ -264,7 +289,6 @@ export default function ClientPage() {
         <div className="flex-1 grid grid-cols-1 md:grid-cols-4">
           <div className="col-span-1 border-r p-4 space-y-4">
             <Skeleton className="h-8 w-48" />
-            <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-12 w-full" />
             <Separator />

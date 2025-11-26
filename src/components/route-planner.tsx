@@ -84,7 +84,7 @@ type RoutePlannerProps = {
   routes: Route[];
   selectedRoute: Route | null;
   onRouteSelect: (route: Route) => void;
-  onFindRoutes: (source: google.maps.places.PlaceResult | null, destination: google.maps.places.PlaceResult | null) => void;
+  onFindRoutes: (destination: google.maps.places.PlaceResult | null) => void;
   isFindingRoutes: boolean;
   isAiRunning: boolean;
   accidentDetected: boolean;
@@ -104,7 +104,6 @@ export function RoutePlanner({
   locationInfo,
   isNavigating,
 }: RoutePlannerProps) {
-  const [localSource, setLocalSource] = useState<google.maps.places.PlaceResult | null>(null);
   const [localDestination, setLocalDestination] = useState<google.maps.places.PlaceResult | null>(null);
 
   return (
@@ -113,15 +112,19 @@ export function RoutePlanner({
         <CardTitle>Plan Your Route</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <LocationInput
-          label="Source"
-          onPlaceSelect={setLocalSource}
-        />
+        <div className="grid gap-2">
+            <Label>Source</Label>
+            <Input
+                value="Your current location"
+                disabled
+                className="font-medium"
+            />
+        </div>
         <LocationInput
           label="Destination"
           onPlaceSelect={setLocalDestination}
         />
-        <Button onClick={() => onFindRoutes(localSource, localDestination)} disabled={isFindingRoutes}>
+        <Button onClick={() => onFindRoutes(localDestination)} disabled={isFindingRoutes}>
           {isFindingRoutes && (
             <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
           )}
