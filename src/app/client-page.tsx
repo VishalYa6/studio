@@ -43,7 +43,7 @@ export default function ClientPage() {
   const geocodingApi = useMapsLibrary('geocoding');
 
 
-  // Get user's initial position
+  // Get user's initial position & fetch city-wide info
   useEffect(() => {
     setIsClient(true);
     
@@ -66,19 +66,6 @@ export default function ClientPage() {
             lng: position.coords.longitude,
         };
         setUserLocation(location);
-
-        // Reverse geocode the location to get the address
-        if (geocodingApi) {
-            const geocoder = new geocodingApi.Geocoder();
-            geocoder.geocode({ location }, (results, status) => {
-                if (status === 'OK' && results?.[0]) {
-                    setUserAddress(results[0].formatted_address);
-                } else {
-                    console.error('Geocoder failed due to: ' + status);
-                    setUserAddress('Your current location');
-                }
-            });
-        }
       },
       (error) => {
         console.error("Initial geolocation error:", error);
@@ -91,7 +78,22 @@ export default function ClientPage() {
       }
     );
 
-  }, [toast, geocodingApi]);
+  }, [toast]);
+  
+  // Reverse geocode user's location when it's available
+  useEffect(() => {
+    if (userLocation && geocodingApi) {
+      const geocoder = new geocodingApi.Geocoder();
+      geocoder.geocode({ location: userLocation }, (results, status) => {
+        if (status === 'OK' && results?.[0]) {
+          setUserAddress(results[0].formatted_address);
+        } else {
+          console.error('Geocoder failed due to: ' + status);
+          setUserAddress('Your current location');
+        }
+      });
+    }
+  }, [userLocation, geocodingApi]);
 
 
   // Effect to handle live geolocation watching during navigation
