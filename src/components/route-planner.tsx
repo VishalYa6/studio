@@ -90,6 +90,7 @@ type RoutePlannerProps = {
   accidentDetected: boolean;
   locationInfo: LocationInfo | null;
   isNavigating: boolean;
+  sourceAddress: string;
 };
 
 
@@ -103,6 +104,7 @@ export function RoutePlanner({
   accidentDetected,
   locationInfo,
   isNavigating,
+  sourceAddress,
 }: RoutePlannerProps) {
   const [localDestination, setLocalDestination] = useState<google.maps.places.PlaceResult | null>(null);
 
@@ -115,7 +117,7 @@ export function RoutePlanner({
         <div className="grid gap-2">
             <Label>Source</Label>
             <Input
-                value="Your current location"
+                value={sourceAddress}
                 disabled
                 className="font-medium"
             />

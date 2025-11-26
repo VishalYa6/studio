@@ -6,7 +6,7 @@ import { mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
 import { RoutePlanner } from '@/components/route-planner';
 import { MapDisplay } from '@/components/map-display';
-import { APIProvider } from '@vis.gl/react-google-maps';
+import { APIProvider, useMap, useMapsLibrary } from '@vis.gl/react-google-maps';
 import { checkRouteForAccident, getRealtimeInfo, getRoute, reroute } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,10 +20,12 @@ type AccidentInfo = {
 // Threshold for how far the user can be from the route before rerouting (in meters)
 const REROUTE_THRESHOLD_METERS = 20000;
 
+
 export default function ClientPage() {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [userLocation, setUserLocation] = useState<Location | null>(null);
+  const [userAddress, setUserAddress] = useState('Fetching address...');
   const [isNavigating, setIsNavigating] = useState(false);
   const [isRerouting, setIsRerouting] = useState(false);
   const [accidentInfo, setAccidentInfo] = useState<AccidentInfo>({
@@ -37,6 +39,9 @@ export default function ClientPage() {
   const { toast } = useToast();
   
   const watchId = useRef<number | null>(null);
+  
+  const geocodingApi = useMapsLibrary('geocoding');
+
 
   // Get user's initial position
   useEffect(() => {
@@ -56,13 +61,28 @@ export default function ClientPage() {
     // Get user's initial GPS location
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+        const location: Location = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+        };
+        setUserLocation(location);
+
+        // Reverse geocode the location to get the address
+        if (geocodingApi) {
+            const geocoder = new geocodingApi.Geocoder();
+            geocoder.geocode({ location }, (results, status) => {
+                if (status === 'OK' && results?.[0]) {
+                    setUserAddress(results[0].formatted_address);
+                } else {
+                    console.error('Geocoder failed due to: ' + status);
+                    setUserAddress('Your current location');
+                }
+            });
+        }
       },
       (error) => {
         console.error("Initial geolocation error:", error);
+        setUserAddress("Could not fetch location");
         toast({
           variant: "destructive",
           title: "Location Needed",
@@ -71,7 +91,7 @@ export default function ClientPage() {
       }
     );
 
-  }, [toast]);
+  }, [toast, geocodingApi]);
 
 
   // Effect to handle live geolocation watching during navigation
@@ -319,6 +339,7 @@ export default function ClientPage() {
             accidentDetected={accidentInfo.accidentDetected}
             locationInfo={locationInfo}
             isNavigating={isNavigating}
+            sourceAddress={userAddress}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">
@@ -335,7 +356,7 @@ export default function ClientPage() {
 
   if (apiKey && apiKey !== 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
     return (
-      <APIProvider apiKey={apiKey} libraries={['places', 'geometry']}>
+      <APIProvider apiKey={apiKey} libraries={['places', 'geometry', 'geocoding']}>
         <PageContent />
       </APIProvider>
     );
