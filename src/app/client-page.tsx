@@ -59,41 +59,52 @@ export default function ClientPage() {
     fetchLocationInfo();
     
     // Get user's initial GPS location
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const location: Location = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-        };
-        setUserLocation(location);
-      },
-      (error) => {
-        console.error("Initial geolocation error:", error);
-        setUserAddress("Could not fetch location");
-        toast({
-          variant: "destructive",
-          title: "Location Needed",
-          description: "Please enable location services to use your live location as the source.",
-        });
-      }
-    );
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const location: Location = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+          };
+          setUserLocation(location);
+        },
+        (error) => {
+          console.error("Initial geolocation error:", error);
+          setUserAddress("Could not fetch location");
+          toast({
+            variant: "destructive",
+            title: "Location Needed",
+            description: "Please enable location services to use your live location as the source.",
+          });
+        }
+      );
+    } else {
+        setUserAddress("Geolocation not supported");
+    }
 
   }, [toast]);
   
-  // Reverse geocode user's location when it's available
+  const reverseGeocodeLocation = useCallback((location: Location) => {
+    if (!geocodingApi) return;
+
+    const geocoder = new geocodingApi.Geocoder();
+    geocoder.geocode({ location }, (results, status) => {
+      if (status === 'OK' && results?.[0]) {
+        setUserAddress(results[0].formatted_address);
+      } else {
+        console.error('Geocoder failed due to: ' + status);
+        setUserAddress('Your current location');
+      }
+    });
+  }, [geocodingApi]);
+
+
   useEffect(() => {
-    if (userLocation && geocodingApi) {
-      const geocoder = new geocodingApi.Geocoder();
-      geocoder.geocode({ location: userLocation }, (results, status) => {
-        if (status === 'OK' && results?.[0]) {
-          setUserAddress(results[0].formatted_address);
-        } else {
-          console.error('Geocoder failed due to: ' + status);
-          setUserAddress('Your current location');
-        }
-      });
+    if (userLocation) {
+      reverseGeocodeLocation(userLocation);
     }
-  }, [userLocation, geocodingApi]);
+  }, [userLocation, reverseGeocodeLocation]);
+
 
 
   // Effect to handle live geolocation watching during navigation
