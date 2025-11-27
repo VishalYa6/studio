@@ -42,44 +42,6 @@ export default function ClientPage() {
   
   const geocodingApi = useMapsLibrary('geocoding');
 
-  const getAddressFromLocation = useCallback((location: Location) => {
-    if (!geocodingApi) {
-      console.log('Geocoding API not ready yet.');
-      return;
-    }
-
-    const geocoder = new geocodingApi.Geocoder();
-    geocoder.geocode({ location }, (results, status) => {
-      if (status === 'OK' && results?.[0]) {
-        const addressResult = results[0];
-        
-        const postalCodeComponent = addressResult.address_components.find(
-          (comp) => comp.types.includes('postal_code')
-        );
-        const postalCode = postalCodeComponent?.short_name;
-
-        let fullAddress = addressResult.formatted_address;
-        if (postalCode && !fullAddress.includes(postalCode)) {
-          // Add postal code if not already present
-          const addressParts = fullAddress.split(',');
-          if (addressParts.length > 1) {
-             addressParts[addressParts.length - 2] += ` (${postalCode})`;
-             fullAddress = addressParts.join(',');
-          } else {
-            fullAddress = `${fullAddress} (${postalCode})`;
-          }
-        } else if (postalCode) {
-           fullAddress = fullAddress.replace(`, ${postalCode}`, ` (${postalCode})`);
-        }
-        
-        setUserAddress(fullAddress);
-      } else {
-        console.error('Geocoder failed due to: ' + status);
-        setUserAddress('Could not determine address');
-      }
-    });
-  }, [geocodingApi]);
-
 
   // Get user's initial position & fetch city-wide info
   useEffect(() => {
@@ -123,14 +85,48 @@ export default function ClientPage() {
   }, [toast]);
   
 
-  // This effect will run ONLY when userLocation or geocodingApi is available.
-  // It ensures we don't try to geocode until we have both a location and the library.
+  const getAddressFromLocation = useCallback((location: Location) => {
+    if (!geocodingApi) {
+      console.log('Geocoding API not ready yet for getAddressFromLocation.');
+      return;
+    }
+  
+    const geocoder = new geocodingApi.Geocoder();
+    geocoder.geocode({ location }, (results, status) => {
+      if (status === 'OK' && results?.[0]) {
+        const addressResult = results[0];
+        
+        const postalCodeComponent = addressResult.address_components.find(
+          (comp) => comp.types.includes('postal_code')
+        );
+        const postalCode = postalCodeComponent?.short_name;
+  
+        let fullAddress = addressResult.formatted_address;
+        if (postalCode && !fullAddress.includes(postalCode)) {
+          const addressParts = fullAddress.split(',');
+          if (addressParts.length > 1) {
+             addressParts[addressParts.length - 2] += ` (${postalCode})`;
+             fullAddress = addressParts.join(',');
+          } else {
+            fullAddress = `${fullAddress} (${postalCode})`;
+          }
+        } else if (postalCode) {
+           fullAddress = fullAddress.replace(`, ${postalCode}`, ` (${postalCode})`);
+        }
+        
+        setUserAddress(fullAddress);
+      } else {
+        console.error('Geocoder failed due to: ' + status);
+        setUserAddress('Could not determine address');
+      }
+    });
+  }, [geocodingApi]);
+  
   useEffect(() => {
-    if (userLocation && geocodingApi) {
+    if (userLocation) {
       getAddressFromLocation(userLocation);
     }
-  }, [userLocation, geocodingApi, getAddressFromLocation]);
-
+  }, [userLocation, getAddressFromLocation]);
 
 
   // Effect to handle live geolocation watching during navigation
@@ -147,7 +143,7 @@ export default function ClientPage() {
             lng: position.coords.longitude,
           };
           setUserLocation(newLocation);
-          // Address will be updated by the useEffect that watches userLocation
+          getAddressFromLocation(newLocation); // Update address on move
         },
         (error) => {
           console.error("Geolocation watch error:", error);
@@ -176,7 +172,7 @@ export default function ClientPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [isNavigating, toast]);
+  }, [isNavigating, toast, getAddressFromLocation]);
 
 
   const handleReroute = useCallback(async (currentLocation: Location, destination: Location) => {
