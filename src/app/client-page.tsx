@@ -42,8 +42,11 @@ export default function ClientPage() {
   
   const geocodingApi = useMapsLibrary('geocoding');
 
-  const reverseGeocodeLocation = useCallback((location: Location) => {
-    if (!geocodingApi) return;
+  const getAddressFromLocation = useCallback((location: Location) => {
+    if (!geocodingApi) {
+      console.log('Geocoding API not ready yet.');
+      return;
+    }
 
     const geocoder = new geocodingApi.Geocoder();
     geocoder.geocode({ location }, (results, status) => {
@@ -62,7 +65,7 @@ export default function ClientPage() {
         setUserAddress(fullAddress);
       } else {
         console.error('Geocoder failed due to: ' + status);
-        setUserAddress('Your current location');
+        setUserAddress('Could not determine address');
       }
     });
   }, [geocodingApi]);
@@ -110,11 +113,13 @@ export default function ClientPage() {
   }, [toast]);
   
 
+  // This effect will run ONLY when userLocation or geocodingApi is available.
+  // It ensures we don't try to geocode until we have both a location and the library.
   useEffect(() => {
-    if (userLocation) {
-      reverseGeocodeLocation(userLocation);
+    if (userLocation && geocodingApi) {
+      getAddressFromLocation(userLocation);
     }
-  }, [userLocation, reverseGeocodeLocation]);
+  }, [userLocation, geocodingApi, getAddressFromLocation]);
 
 
 
@@ -132,8 +137,7 @@ export default function ClientPage() {
             lng: position.coords.longitude,
           };
           setUserLocation(newLocation);
-          // Also update address on move
-          reverseGeocodeLocation(newLocation);
+          // Address will be updated by the useEffect that watches userLocation
         },
         (error) => {
           console.error("Geolocation watch error:", error);
@@ -162,7 +166,7 @@ export default function ClientPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [isNavigating, toast, reverseGeocodeLocation]);
+  }, [isNavigating, toast]);
 
 
   const handleReroute = useCallback(async (currentLocation: Location, destination: Location) => {
@@ -178,7 +182,7 @@ export default function ClientPage() {
         distance: newRouteData.distance,
         duration: newRouteData.duration,
         source: currentLocation, // new source is current location
-        sourceAddress: 'Your Location',
+        sourceAddress: userAddress, // Use the latest address
         // traffic info will be lost on reroute with current setup, can be enhanced
         traffic: 'light',
         trafficSegments: [], 
@@ -200,7 +204,7 @@ export default function ClientPage() {
     } finally {
         setIsRerouting(false);
     }
-  }, [selectedRoute, toast, isRerouting]);
+  }, [selectedRoute, toast, isRerouting, userAddress]);
 
   // Effect to handle automatic rerouting
   useEffect(() => {
@@ -412,3 +416,5 @@ export default function ClientPage() {
     </div>
   );
 }
+
+    
