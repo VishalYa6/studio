@@ -46,7 +46,7 @@ function LocationInput({ label, onPlaceSelect, value, disabled }: LocationInputP
   }, [value]);
 
   useEffect(() => {
-    if (!map || !inputRef.current || disabled) return;
+    if (!map || !inputRef.current) return;
 
     if (!autocompleteRef.current) {
       autocompleteRef.current = new google.maps.places.Autocomplete(
@@ -64,7 +64,7 @@ function LocationInput({ label, onPlaceSelect, value, disabled }: LocationInputP
         }
       });
     }
-  }, [map, onPlaceSelect, disabled]);
+  }, [map, onPlaceSelect]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
@@ -81,7 +81,7 @@ function LocationInput({ label, onPlaceSelect, value, disabled }: LocationInputP
         ref={inputRef}
         value={inputValue}
         onChange={handleInputChange}
-        placeholder={disabled ? "" : "Enter a location"}
+        placeholder={"Enter a location"}
         disabled={disabled}
         className={cn(disabled && "font-medium")}
       />

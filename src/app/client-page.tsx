@@ -46,7 +46,6 @@ export default function ClientPage() {
 
   const getAddressFromLocation = useCallback((location: Location) => {
     if (!geocodingApi) {
-      console.log('Geocoding API not ready yet.');
       return;
     }
   
@@ -70,7 +69,6 @@ export default function ClientPage() {
                 fullAddress = `${fullAddress} (${postalCode})`;
             }
         }
-        
         setUserAddress(fullAddress);
       } else {
         console.error('Geocoder failed due to: ' + status);
@@ -104,7 +102,7 @@ export default function ClientPage() {
           };
           setUserLocation(location);
         },
-        (error) => {
+        () => {
           setUserAddress("Could not fetch location");
           toast({
             variant: "destructive",
@@ -144,7 +142,6 @@ export default function ClientPage() {
             lng: position.coords.longitude,
           };
           setUserLocation(newLocation);
-          getAddressFromLocation(newLocation); 
         },
         (error) => {
           toast({
@@ -172,7 +169,7 @@ export default function ClientPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [isNavigating, toast, getAddressFromLocation]);
+  }, [isNavigating, toast]);
 
 
   const handleReroute = useCallback(async (currentLocation: Location, destination: Location) => {
@@ -341,7 +338,9 @@ export default function ClientPage() {
         lng: place.geometry.location.lng(),
       };
       setSourceLocation(newSourceLocation);
-      setUserAddress(place.formatted_address || place.name || 'Selected location');
+      if (place.formatted_address) {
+        setUserAddress(place.formatted_address);
+      }
     }
   };
 
