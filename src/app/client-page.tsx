@@ -43,9 +43,9 @@ export default function ClientPage() {
   
   const geocodingApi = useMapsLibrary('geocoding');
 
-
   const getAddressFromLocation = useCallback((location: Location) => {
     if (!geocodingApi) {
+      setUserAddress("Geocoding service not ready.");
       return;
     }
   
@@ -434,3 +434,5 @@ export default function ClientPage() {
     </div>
   );
 }
+
+    
