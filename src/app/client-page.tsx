@@ -42,6 +42,31 @@ export default function ClientPage() {
   
   const geocodingApi = useMapsLibrary('geocoding');
 
+  const reverseGeocodeLocation = useCallback((location: Location) => {
+    if (!geocodingApi) return;
+
+    const geocoder = new geocodingApi.Geocoder();
+    geocoder.geocode({ location }, (results, status) => {
+      if (status === 'OK' && results?.[0]) {
+        const addressResult = results[0];
+        const postalCodeComponent = addressResult.address_components.find(
+          (comp) => comp.types.includes('postal_code')
+        );
+        const postalCode = postalCodeComponent?.short_name;
+
+        let fullAddress = addressResult.formatted_address;
+        if (postalCode) {
+          fullAddress = `${fullAddress.replace(`, ${postalCode}`, '')} (${postalCode})`;
+        }
+        
+        setUserAddress(fullAddress);
+      } else {
+        console.error('Geocoder failed due to: ' + status);
+        setUserAddress('Your current location');
+      }
+    });
+  }, [geocodingApi]);
+
 
   // Get user's initial position & fetch city-wide info
   useEffect(() => {
@@ -84,31 +109,6 @@ export default function ClientPage() {
 
   }, [toast]);
   
-  const reverseGeocodeLocation = useCallback((location: Location) => {
-    if (!geocodingApi) return;
-
-    const geocoder = new geocodingApi.Geocoder();
-    geocoder.geocode({ location }, (results, status) => {
-      if (status === 'OK' && results?.[0]) {
-        const addressResult = results[0];
-        const postalCodeComponent = addressResult.address_components.find(
-          (comp) => comp.types.includes('postal_code')
-        );
-        const postalCode = postalCodeComponent?.short_name;
-
-        let fullAddress = addressResult.formatted_address;
-        if (postalCode) {
-          fullAddress = `${fullAddress} (${postalCode})`;
-        }
-        
-        setUserAddress(fullAddress);
-      } else {
-        console.error('Geocoder failed due to: ' + status);
-        setUserAddress('Your current location');
-      }
-    });
-  }, [geocodingApi]);
-
 
   useEffect(() => {
     if (userLocation) {
@@ -132,6 +132,8 @@ export default function ClientPage() {
             lng: position.coords.longitude,
           };
           setUserLocation(newLocation);
+          // Also update address on move
+          reverseGeocodeLocation(newLocation);
         },
         (error) => {
           console.error("Geolocation watch error:", error);
@@ -160,7 +162,7 @@ export default function ClientPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [isNavigating, toast]);
+  }, [isNavigating, toast, reverseGeocodeLocation]);
 
 
   const handleReroute = useCallback(async (currentLocation: Location, destination: Location) => {
