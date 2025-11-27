@@ -6,7 +6,7 @@ import { mockHospitals } from '@/lib/data';
 import { Header } from '@/components/header';
 import { RoutePlanner } from '@/components/route-planner';
 import { MapDisplay } from '@/components/map-display';
-import { APIProvider, useMap, useMapsLibrary } from '@vis.gl/react-google-maps';
+import { APIProvider, useMapsLibrary } from '@vis.gl/react-google-maps';
 import { checkRouteForAccident, getRealtimeInfo, getRoute, reroute } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -90,7 +90,18 @@ export default function ClientPage() {
     const geocoder = new geocodingApi.Geocoder();
     geocoder.geocode({ location }, (results, status) => {
       if (status === 'OK' && results?.[0]) {
-        setUserAddress(results[0].formatted_address);
+        const addressResult = results[0];
+        const postalCodeComponent = addressResult.address_components.find(
+          (comp) => comp.types.includes('postal_code')
+        );
+        const postalCode = postalCodeComponent?.short_name;
+
+        let fullAddress = addressResult.formatted_address;
+        if (postalCode) {
+          fullAddress = `${fullAddress} (${postalCode})`;
+        }
+        
+        setUserAddress(fullAddress);
       } else {
         console.error('Geocoder failed due to: ' + status);
         setUserAddress('Your current location');
