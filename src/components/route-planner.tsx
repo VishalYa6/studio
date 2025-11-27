@@ -30,9 +30,10 @@ type LocationInputProps = {
   label: string;
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
   value?: string;
+  disabled?: boolean;
 };
 
-function LocationInput({ label, onPlaceSelect, value }: LocationInputProps) {
+function LocationInput({ label, onPlaceSelect, value, disabled }: LocationInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState(value || '');
   const map = useMap();
@@ -45,7 +46,7 @@ function LocationInput({ label, onPlaceSelect, value }: LocationInputProps) {
   }, [value]);
 
   useEffect(() => {
-    if (!map || !inputRef.current) return;
+    if (!map || !inputRef.current || disabled) return;
 
     if (!autocompleteRef.current) {
       autocompleteRef.current = new google.maps.places.Autocomplete(
@@ -63,7 +64,7 @@ function LocationInput({ label, onPlaceSelect, value }: LocationInputProps) {
         }
       });
     }
-  }, [map, onPlaceSelect]);
+  }, [map, onPlaceSelect, disabled]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
@@ -80,7 +81,9 @@ function LocationInput({ label, onPlaceSelect, value }: LocationInputProps) {
         ref={inputRef}
         value={inputValue}
         onChange={handleInputChange}
-        placeholder="Enter a location"
+        placeholder={disabled ? "" : "Enter a location"}
+        disabled={disabled}
+        className={cn(disabled && "font-medium")}
       />
     </div>
   );
@@ -121,14 +124,12 @@ export function RoutePlanner({
         <CardTitle>Plan Your Route</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-2">
-            <Label>Source</Label>
-            <Input
-                value={sourceAddress}
-                disabled
-                className="font-medium"
-            />
-        </div>
+        <LocationInput
+            label="Source"
+            value={sourceAddress}
+            onPlaceSelect={() => {}} // No-op
+            disabled
+        />
         <LocationInput
           label="Destination"
           onPlaceSelect={setLocalDestination}

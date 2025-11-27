@@ -45,7 +45,8 @@ export default function ClientPage() {
 
   const getAddressFromLocation = useCallback((location: Location) => {
     if (!geocodingApi) {
-      console.log('Geocoding API not ready yet for getAddressFromLocation.');
+      console.log('Geocoding API not ready yet.');
+      // We will rely on the other useEffect to trigger this when the API is ready.
       return;
     }
   
@@ -60,16 +61,16 @@ export default function ClientPage() {
         const postalCode = postalCodeComponent?.short_name;
   
         let fullAddress = addressResult.formatted_address;
+        // Try to append postal code in a clean way if it's not already there
         if (postalCode && !fullAddress.includes(postalCode)) {
-          const addressParts = fullAddress.split(',');
-          if (addressParts.length > 1) {
-             addressParts[addressParts.length - 2] += ` (${postalCode})`;
-             fullAddress = addressParts.join(',');
-          } else {
-            fullAddress = `${fullAddress} (${postalCode})`;
-          }
-        } else if (postalCode) {
-           fullAddress = fullAddress.replace(`, ${postalCode}`, ` (${postalCode})`);
+           const addressParts = fullAddress.split(',');
+            if (addressParts.length > 2) {
+                // Insert it before the country
+                addressParts.splice(addressParts.length - 1, 0, ` ${postalCode}`);
+                fullAddress = addressParts.join(',');
+            } else {
+                fullAddress = `${fullAddress} (${postalCode})`;
+            }
         }
         
         setUserAddress(fullAddress);
@@ -106,7 +107,8 @@ export default function ClientPage() {
           setUserLocation(location);
         },
         (error) => {
-          console.error("Initial geolocation error:", error);
+          // This is not a bug, but user denying permission or having location off.
+          // The toast provides sufficient feedback.
           setUserAddress("Could not fetch location");
           toast({
             variant: "destructive",
@@ -122,6 +124,7 @@ export default function ClientPage() {
   }, [toast]);
   
 
+  // This effect will run once the geocoding library is loaded AND we have a user location.
   useEffect(() => {
     if (userLocation && geocodingApi) {
       getAddressFromLocation(userLocation);
@@ -143,7 +146,8 @@ export default function ClientPage() {
             lng: position.coords.longitude,
           };
           setUserLocation(newLocation);
-          getAddressFromLocation(newLocation); // Update address on move
+          // Get address on move
+          getAddressFromLocation(newLocation); 
         },
         (error) => {
           console.error("Geolocation watch error:", error);
@@ -293,6 +297,7 @@ export default function ClientPage() {
   };
 
   const handleRouteSelect = useCallback(async (route: Route) => {
+    // If the same route is selected, just toggle navigation state
     if (selectedRoute?.id === route.id) {
        if (!isNavigating) {
          setIsNavigating(true);
