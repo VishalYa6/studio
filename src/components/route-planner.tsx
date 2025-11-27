@@ -101,6 +101,7 @@ type RoutePlannerProps = {
   locationInfo: LocationInfo | null;
   isNavigating: boolean;
   sourceAddress: string;
+  onSourceSelect: (place: google.maps.places.PlaceResult | null) => void;
 };
 
 
@@ -115,6 +116,7 @@ export function RoutePlanner({
   locationInfo,
   isNavigating,
   sourceAddress,
+  onSourceSelect,
 }: RoutePlannerProps) {
   const [localDestination, setLocalDestination] = useState<google.maps.places.PlaceResult | null>(null);
 
@@ -127,8 +129,7 @@ export function RoutePlanner({
         <LocationInput
             label="Source"
             value={sourceAddress}
-            onPlaceSelect={() => {}} // No-op
-            disabled
+            onPlaceSelect={onSourceSelect}
         />
         <LocationInput
           label="Destination"

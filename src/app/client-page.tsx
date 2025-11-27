@@ -25,6 +25,7 @@ export default function ClientPage() {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [userLocation, setUserLocation] = useState<Location | null>(null);
+  const [sourceLocation, setSourceLocation] = useState<Location | null>(null);
   const [userAddress, setUserAddress] = useState('Fetching address...');
   const [isNavigating, setIsNavigating] = useState(false);
   const [isRerouting, setIsRerouting] = useState(false);
@@ -46,7 +47,6 @@ export default function ClientPage() {
   const getAddressFromLocation = useCallback((location: Location) => {
     if (!geocodingApi) {
       console.log('Geocoding API not ready yet.');
-      // We will rely on the other useEffect to trigger this when the API is ready.
       return;
     }
   
@@ -61,11 +61,9 @@ export default function ClientPage() {
         const postalCode = postalCodeComponent?.short_name;
   
         let fullAddress = addressResult.formatted_address;
-        // Try to append postal code in a clean way if it's not already there
         if (postalCode && !fullAddress.includes(postalCode)) {
            const addressParts = fullAddress.split(',');
             if (addressParts.length > 2) {
-                // Insert it before the country
                 addressParts.splice(addressParts.length - 1, 0, ` ${postalCode}`);
                 fullAddress = addressParts.join(',');
             } else {
@@ -107,8 +105,6 @@ export default function ClientPage() {
           setUserLocation(location);
         },
         (error) => {
-          // This is not a bug, but user denying permission or having location off.
-          // The toast provides sufficient feedback.
           setUserAddress("Could not fetch location");
           toast({
             variant: "destructive",
@@ -124,12 +120,14 @@ export default function ClientPage() {
   }, [toast]);
   
 
-  // This effect will run once the geocoding library is loaded AND we have a user location.
   useEffect(() => {
     if (userLocation && geocodingApi) {
       getAddressFromLocation(userLocation);
+      if (!sourceLocation) {
+        setSourceLocation(userLocation);
+      }
     }
-  }, [userLocation, geocodingApi, getAddressFromLocation]);
+  }, [userLocation, geocodingApi, getAddressFromLocation, sourceLocation]);
 
 
   // Effect to handle live geolocation watching during navigation
@@ -146,11 +144,9 @@ export default function ClientPage() {
             lng: position.coords.longitude,
           };
           setUserLocation(newLocation);
-          // Get address on move
           getAddressFromLocation(newLocation); 
         },
         (error) => {
-          console.error("Geolocation watch error:", error);
           toast({
             variant: "destructive",
             title: "Geolocation Error",
@@ -241,7 +237,8 @@ export default function ClientPage() {
   const handleFindRoutes = async (
     destination: google.maps.places.PlaceResult | null
   ) => {
-    if (!userLocation) {
+    const startLocation = sourceLocation || userLocation;
+    if (!startLocation) {
        toast({
         variant: 'destructive',
         title: 'Location not available',
@@ -266,13 +263,12 @@ export default function ClientPage() {
     setAccidentInfo({ accidentDetected: false, highlightHospitals: false });
 
     try {
-      const sourceLocation = userLocation;
       const destinationLocation = {
         lat: destination.geometry.location.lat(),
         lng: destination.geometry.location.lng(),
       };
 
-      const foundRoutes = await getRoute({ source: sourceLocation, destination: destinationLocation });
+      const foundRoutes = await getRoute({ source: startLocation, destination: destinationLocation });
 
       if (foundRoutes && foundRoutes.length > 0) {
         setRoutes(foundRoutes);
@@ -338,6 +334,17 @@ export default function ClientPage() {
     }
   }, [isNavigating, selectedRoute?.id, toast]);
 
+  const handleSourceSelect = (place: google.maps.places.PlaceResult | null) => {
+    if (place?.geometry?.location) {
+      const newSourceLocation = {
+        lat: place.geometry.location.lat(),
+        lng: place.geometry.location.lng(),
+      };
+      setSourceLocation(newSourceLocation);
+      setUserAddress(place.formatted_address || place.name || 'Selected location');
+    }
+  };
+
   const hospitalsToShow = accidentInfo.highlightHospitals ? mockHospitals : [];
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
@@ -381,6 +388,7 @@ export default function ClientPage() {
             locationInfo={locationInfo}
             isNavigating={isNavigating}
             sourceAddress={userAddress}
+            onSourceSelect={handleSourceSelect}
           />
         </div>
         <div className="col-span-1 md:col-span-2 lg:col-span-3 xl:col-span-4 h-full">
