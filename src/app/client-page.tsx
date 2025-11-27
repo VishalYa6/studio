@@ -43,6 +43,43 @@ export default function ClientPage() {
   const geocodingApi = useMapsLibrary('geocoding');
 
 
+  const getAddressFromLocation = useCallback((location: Location) => {
+    if (!geocodingApi) {
+      console.log('Geocoding API not ready yet for getAddressFromLocation.');
+      return;
+    }
+  
+    const geocoder = new geocodingApi.Geocoder();
+    geocoder.geocode({ location }, (results, status) => {
+      if (status === 'OK' && results?.[0]) {
+        const addressResult = results[0];
+        
+        const postalCodeComponent = addressResult.address_components.find(
+          (comp) => comp.types.includes('postal_code')
+        );
+        const postalCode = postalCodeComponent?.short_name;
+  
+        let fullAddress = addressResult.formatted_address;
+        if (postalCode && !fullAddress.includes(postalCode)) {
+          const addressParts = fullAddress.split(',');
+          if (addressParts.length > 1) {
+             addressParts[addressParts.length - 2] += ` (${postalCode})`;
+             fullAddress = addressParts.join(',');
+          } else {
+            fullAddress = `${fullAddress} (${postalCode})`;
+          }
+        } else if (postalCode) {
+           fullAddress = fullAddress.replace(`, ${postalCode}`, ` (${postalCode})`);
+        }
+        
+        setUserAddress(fullAddress);
+      } else {
+        console.error('Geocoder failed due to: ' + status);
+        setUserAddress('Could not determine address');
+      }
+    });
+  }, [geocodingApi]);
+  
   // Get user's initial position & fetch city-wide info
   useEffect(() => {
     setIsClient(true);
@@ -85,48 +122,11 @@ export default function ClientPage() {
   }, [toast]);
   
 
-  const getAddressFromLocation = useCallback((location: Location) => {
-    if (!geocodingApi) {
-      console.log('Geocoding API not ready yet for getAddressFromLocation.');
-      return;
-    }
-  
-    const geocoder = new geocodingApi.Geocoder();
-    geocoder.geocode({ location }, (results, status) => {
-      if (status === 'OK' && results?.[0]) {
-        const addressResult = results[0];
-        
-        const postalCodeComponent = addressResult.address_components.find(
-          (comp) => comp.types.includes('postal_code')
-        );
-        const postalCode = postalCodeComponent?.short_name;
-  
-        let fullAddress = addressResult.formatted_address;
-        if (postalCode && !fullAddress.includes(postalCode)) {
-          const addressParts = fullAddress.split(',');
-          if (addressParts.length > 1) {
-             addressParts[addressParts.length - 2] += ` (${postalCode})`;
-             fullAddress = addressParts.join(',');
-          } else {
-            fullAddress = `${fullAddress} (${postalCode})`;
-          }
-        } else if (postalCode) {
-           fullAddress = fullAddress.replace(`, ${postalCode}`, ` (${postalCode})`);
-        }
-        
-        setUserAddress(fullAddress);
-      } else {
-        console.error('Geocoder failed due to: ' + status);
-        setUserAddress('Could not determine address');
-      }
-    });
-  }, [geocodingApi]);
-  
   useEffect(() => {
-    if (userLocation) {
+    if (userLocation && geocodingApi) {
       getAddressFromLocation(userLocation);
     }
-  }, [userLocation, getAddressFromLocation]);
+  }, [userLocation, geocodingApi, getAddressFromLocation]);
 
 
   // Effect to handle live geolocation watching during navigation

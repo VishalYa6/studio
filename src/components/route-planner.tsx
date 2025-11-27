@@ -29,13 +29,20 @@ import { TrafficChatbot } from './traffic-chatbot';
 type LocationInputProps = {
   label: string;
   onPlaceSelect: (place: google.maps.places.PlaceResult | null) => void;
+  value?: string;
 };
 
-function LocationInput({ label, onPlaceSelect }: LocationInputProps) {
+function LocationInput({ label, onPlaceSelect, value }: LocationInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState(value || '');
   const map = useMap();
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+
+  useEffect(() => {
+    if (value) {
+      setInputValue(value);
+    }
+  }, [value]);
 
   useEffect(() => {
     if (!map || !inputRef.current) return;
@@ -125,6 +132,7 @@ export function RoutePlanner({
         <LocationInput
           label="Destination"
           onPlaceSelect={setLocalDestination}
+          value={selectedRoute?.destinationAddress}
         />
         <Button onClick={() => onFindRoutes(localDestination)} disabled={isFindingRoutes}>
           {isFindingRoutes && (
