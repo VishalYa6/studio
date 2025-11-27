@@ -52,14 +52,24 @@ export default function ClientPage() {
     geocoder.geocode({ location }, (results, status) => {
       if (status === 'OK' && results?.[0]) {
         const addressResult = results[0];
+        
         const postalCodeComponent = addressResult.address_components.find(
           (comp) => comp.types.includes('postal_code')
         );
         const postalCode = postalCodeComponent?.short_name;
 
         let fullAddress = addressResult.formatted_address;
-        if (postalCode) {
-          fullAddress = `${fullAddress.replace(`, ${postalCode}`, '')} (${postalCode})`;
+        if (postalCode && !fullAddress.includes(postalCode)) {
+          // Add postal code if not already present
+          const addressParts = fullAddress.split(',');
+          if (addressParts.length > 1) {
+             addressParts[addressParts.length - 2] += ` (${postalCode})`;
+             fullAddress = addressParts.join(',');
+          } else {
+            fullAddress = `${fullAddress} (${postalCode})`;
+          }
+        } else if (postalCode) {
+           fullAddress = fullAddress.replace(`, ${postalCode}`, ` (${postalCode})`);
         }
         
         setUserAddress(fullAddress);
@@ -416,5 +426,3 @@ export default function ClientPage() {
     </div>
   );
 }
-
-    
